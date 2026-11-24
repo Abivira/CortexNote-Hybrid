@@ -1,18 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
 @import "tailwindcss";
-
-@font-face {
-  font-family: 'Exchange';
-  src: url('/fonts/ExchangeDemo.ttf?v=2') format('truetype'),
-       url('/fonts/ExchangeDemo.otf?v=2') format('opentype');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
 
 @layer base {
   :root {
-    font-family: 'Exchange', 'Instrument Serif', Georgia, Cambria, serif;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     color-scheme: dark;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -24,7 +15,7 @@
     background-color: #030014;
     color: #ffffff;
     overflow-x: hidden;
-    font-family: 'Exchange', 'Instrument Serif', Georgia, Cambria, serif;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   }
 
   input, textarea, button, select {
@@ -32,8 +23,9 @@
   }
 }
 
+.font-serif,
 .font-exchange {
-  font-family: 'Exchange', 'Instrument Serif', Georgia, Cambria, serif;
+  font-family: 'Instrument Serif', 'Playfair Display', Georgia, Cambria, serif;
 }
 
 /* Framer AI Startup Kit Aesthetic Utilities */

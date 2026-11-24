@@ -26,8 +26,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         <span className="text-purple-300 font-mono">Firebase AI Logic + Gemini Nano</span>
       </div>
 
-      {/* Hero Headline (Exchange Calligraphic Serif Display Font) */}
-      <h1 className="max-w-4xl text-5xl sm:text-7xl md:text-8xl font-exchange text-white mb-6 leading-[1.08] tracking-tight">
+      {/* Hero Headline (Instrument Serif Display Font) */}
+      <h1 className="max-w-4xl text-5xl sm:text-7xl md:text-8xl font-serif text-white mb-6 leading-[1.08] tracking-tight">
         Intelligent notes that run{' '}
         <span className="bg-gradient-to-r from-white via-purple-200 to-[#D438FF] bg-clip-text text-transparent italic">
           on-device

@@ -496,7 +496,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                   value={activeNote.title}
                   onChange={(e) => handleUpdateNote({ title: e.target.value })}
                   placeholder="Note Title..."
-                  className="w-full bg-transparent text-xl font-bold font-exchange text-white outline-none border-b border-transparent focus:border-white/20 pb-1"
+                  className="w-full bg-transparent text-xl font-bold font-serif text-white outline-none border-b border-transparent focus:border-white/20 pb-1"
                 />
 
                 {/* Tags Editor */}
@@ -522,7 +522,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                   onChange={(e) => handleUpdateNote({ content: e.target.value })}
                   rows={14}
                   placeholder="Capture meeting minutes, patient triage memos, research observations..."
-                  className="flex-1 w-full bg-transparent text-white text-base leading-relaxed outline-none resize-none placeholder:text-white/20 font-exchange"
+                  className="flex-1 w-full bg-transparent text-white text-base leading-relaxed outline-none resize-none placeholder:text-white/20 font-sans"
                 />
 
                 {/* Bottom Threshold Progress Bar */}

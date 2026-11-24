@@ -134,8 +134,17 @@ Open `http://localhost:5173/` in Google Chrome.
 ### 5. Production Build & Firebase Hosting
 ```bash
 npm run build
-firebase deploy --only hosting
+firebase deploy --only hosting,firestore:rules
 ```
+
+---
+
+## 🔗 Live Application & Demo Links
+
+- **Live Hosted Application:** [https://cortexnote-hybrid.web.app](https://cortexnote-hybrid.web.app)
+- **Firebase Project Console:** [https://console.firebase.google.com/project/cortexnote-hybrid/overview](https://console.firebase.google.com/project/cortexnote-hybrid/overview)
+- **Walkthrough Video:** [3-Minute YouTube Walkthrough]
+- **License:** Apache License 2.0 (Open Source)
 
 ---
 
