@@ -45,7 +45,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#030014] text-white selection:bg-[#8C45FF] selection:text-white relative overflow-x-hidden font-sans">
+    <div className="min-h-screen bg-[#030014] text-white selection:bg-[#8C45FF] selection:text-white relative overflow-x-hidden">
       
       {/* Background radial spotlight and grid pattern */}
       <div className="fixed inset-0 framer-grid-pattern pointer-events-none opacity-60 z-0" />

@@ -31,7 +31,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <span className="font-exchange text-lg tracking-wide text-white">
               CortexNote
             </span>
-            <span className="hidden sm:inline-block px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase rounded-full bg-white/[0.08] text-white/70 border border-white/10 font-sans">
+            <span className="hidden sm:inline-block px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase rounded-full bg-white/[0.08] text-white/70 border border-white/10">
               Hybrid AI
             </span>
           </div>

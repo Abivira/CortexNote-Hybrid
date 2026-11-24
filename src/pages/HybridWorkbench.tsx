@@ -210,7 +210,7 @@ export const HybridWorkbench: React.FC = () => {
               disabled={isProcessing}
               rows={11}
               placeholder="Paste research, meeting minutes, patient triage drafts, or code..."
-              className="w-full p-4 rounded-xl bg-black/60 border border-white/10 focus:border-[#8C45FF] focus:ring-1 focus:ring-[#8C45FF] text-white text-sm font-sans leading-relaxed resize-none outline-none transition placeholder:text-white/20 disabled:opacity-50"
+              className="w-full p-4 rounded-xl bg-black/60 border border-white/10 focus:border-[#8C45FF] focus:ring-1 focus:ring-[#8C45FF] text-white text-base leading-relaxed resize-none outline-none transition placeholder:text-white/20 disabled:opacity-50"
             />
 
             {/* Segmented Mode Override Control */}
@@ -337,14 +337,14 @@ export const HybridWorkbench: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="text-[11px] text-white/60 leading-relaxed font-sans pt-1 border-t border-white/5">
+                <div className="text-xs text-white/60 leading-relaxed pt-1 border-t border-white/5">
                   <span className="text-white/40 font-mono uppercase text-[10px]">Decision:</span> {metadata.reason}
                 </div>
               </div>
             )}
 
             {/* Terminal Window */}
-            <div className="flex-1 min-h-[300px] p-4 rounded-xl bg-black/70 border border-white/10 overflow-y-auto font-sans text-sm text-white/90 leading-relaxed">
+            <div className="flex-1 min-h-[300px] p-4 rounded-xl bg-black/70 border border-white/10 overflow-y-auto text-base text-white/90 leading-relaxed">
               {isProcessing && !outputText && (
                 <div className="h-full flex flex-col items-center justify-center gap-3 text-white/60 py-16">
                   <div className="w-7 h-7 border-2 border-[#8C45FF] border-t-transparent rounded-full animate-spin" />
@@ -365,7 +365,7 @@ export const HybridWorkbench: React.FC = () => {
               )}
 
               {outputText ? (
-                <div className="whitespace-pre-wrap font-sans text-white/90">
+                <div className="whitespace-pre-wrap text-white/90">
                   {outputText}
                   {isProcessing && (
                     <span className="inline-block w-2 h-4 bg-[#8C45FF] ml-1 animate-pulse align-middle" />
