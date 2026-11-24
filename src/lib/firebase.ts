@@ -11,7 +11,14 @@ import {
 } from 'firebase/ai';
 import { getFirestore, type Firestore } from 'firebase/firestore';
 import { getAuth, type Auth } from 'firebase/auth';
-import { getRemoteConfig, fetchAndActivate, type RemoteConfig } from 'firebase/remote-config';
+import { 
+  getRemoteConfig, 
+  fetchAndActivate, 
+  getNumber, 
+  getBoolean, 
+  getString, 
+  type RemoteConfig 
+} from 'firebase/remote-config';
 
 // 1. Firebase Project Configuration from environment
 const firebaseConfig = {
@@ -113,4 +120,4 @@ export function createHybridGenerativeModel(options?: {
   });
 }
 
-export { InferenceMode, InferenceSource };
+export { InferenceMode, InferenceSource, getNumber, getBoolean, getString };
