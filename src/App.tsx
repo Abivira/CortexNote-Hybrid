@@ -2,7 +2,11 @@ import { useState, useEffect } from 'react';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { Workspace } from './pages/Workspace';
+import { HybridLifecycle } from './components/HybridLifecycle';
+import { BenchmarkComparison } from './components/BenchmarkComparison';
+import { IndustryUseCases } from './components/IndustryUseCases';
 import { BentoFeatures } from './components/BentoFeatures';
+import { TechnicalFAQ } from './components/TechnicalFAQ';
 import { Footer } from './components/Footer';
 import { DiagnosticsDrawer } from './components/DiagnosticsDrawer';
 import { RemoteConfigModal } from './components/RemoteConfigModal';
@@ -112,8 +116,20 @@ export function App() {
           onOpenRemoteConfig={() => setIsRemoteConfigOpen(true)}
         />
 
+        {/* 4-Step End-to-End Hybrid Lifecycle */}
+        <HybridLifecycle />
+
+        {/* Rigorous Performance & Cost Benchmark Matrix */}
+        <BenchmarkComparison />
+
+        {/* Real-World Industry & Clinical Impact */}
+        <IndustryUseCases />
+
         {/* Bento Grid Architecture Showpiece */}
         <BentoFeatures />
+
+        {/* Judge FAQ & Technical Architecture Deep-Dive */}
+        <TechnicalFAQ />
 
       </div>
 
