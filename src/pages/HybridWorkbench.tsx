@@ -7,14 +7,13 @@ import {
   BrainCircuit, 
   Zap, 
   Cloud, 
-  Sliders, 
   Copy, 
   Check, 
   AlertCircle, 
-  Wifi, 
-  WifiOff,
+  RotateCcw,
   Clock,
-  RotateCcw
+  Layers,
+  ArrowRight
 } from 'lucide-react';
 import { 
   getHybridConfig, 
@@ -67,7 +66,6 @@ export const HybridWorkbench: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
 
-  // Sync online/offline state
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
     const handleOffline = () => setIsOnline(false);
@@ -79,13 +77,13 @@ export const HybridWorkbench: React.FC = () => {
     };
   }, []);
 
-  // Update Remote Config settings
   useEffect(() => {
     setConfig(getHybridConfig());
   }, []);
 
   const charCount = noteText.length;
   const isOverThreshold = charCount > config.maxLocalCharLimit;
+  const percentage = Math.min(100, Math.round((charCount / config.maxLocalCharLimit) * 100));
 
   const handleRunAction = async (
     actionName: string, 
@@ -127,279 +125,269 @@ export const HybridWorkbench: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Network Status & Quick Sample Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-slate-900/80 border border-slate-800">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800/80 border border-slate-700/80 text-xs">
-            {isOnline ? (
-              <>
-                <Wifi className="w-3.5 h-3.5 text-emerald-400" />
-                <span className="text-slate-200">Online</span>
-              </>
-            ) : (
-              <>
-                <WifiOff className="w-3.5 h-3.5 text-amber-400" />
-                <span className="text-amber-300 font-semibold">Offline Mode Active</span>
-              </>
-            )}
-          </div>
+    <div id="workbench" className="w-full relative">
+      {/* Background ambient spotlight */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#8C45FF]/10 rounded-full blur-[140px] pointer-events-none" />
 
-          <div className="hidden sm:flex items-center gap-1.5 text-xs text-slate-400">
-            <span>Remote Config Limit:</span>
-            <span className="font-mono text-cyan-300 font-semibold">{config.maxLocalCharLimit.toLocaleString()} chars</span>
-          </div>
-        </div>
-
-        {/* Quick Test Samples */}
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-400 font-medium hidden md:inline">Test Presets:</span>
-          <button
-            onClick={() => setNoteText(SAMPLE_SHORT_NOTE)}
-            disabled={isProcessing}
-            className="px-3 py-1.5 rounded-xl text-xs font-medium bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 transition cursor-pointer disabled:opacity-50"
-          >
-            ⚡ Load Short Note (~400 chars)
-          </button>
-          <button
-            onClick={() => setNoteText(SAMPLE_LONG_RESEARCH)}
-            disabled={isProcessing}
-            className="px-3 py-1.5 rounded-xl text-xs font-medium bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 transition cursor-pointer disabled:opacity-50"
-          >
-            ☁️ Load Long Research Dump (~3,500 chars)
-          </button>
-        </div>
-      </div>
-
-      {/* Main Dual-Column Workbench */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Left Column: Note Input & Routing Controls */}
-        <div className="flex flex-col gap-4 p-5 rounded-2xl bg-slate-900/60 border border-slate-800">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <FileText className="w-4 h-4 text-indigo-400" />
-              <h3 className="font-semibold text-slate-100 text-sm">Note Editor</h3>
-            </div>
-
-            {/* Character Count & Threshold Progress */}
-            <div className="flex items-center gap-2 text-xs">
-              <span className={`font-mono font-semibold ${isOverThreshold ? 'text-amber-400' : 'text-emerald-400'}`}>
-                {charCount.toLocaleString()}
-              </span>
-              <span className="text-slate-500">/</span>
-              <span className="font-mono text-slate-400">{config.maxLocalCharLimit.toLocaleString()} chars</span>
-              <span className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${
-                isOverThreshold 
-                  ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20' 
-                  : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-              }`}>
-                {isOverThreshold ? 'Cloud Target' : 'Local Target'}
-              </span>
-            </div>
-          </div>
-
-          {/* Text Area */}
-          <textarea
-            value={noteText}
-            onChange={(e) => setNoteText(e.target.value)}
-            disabled={isProcessing}
-            rows={12}
-            placeholder="Type or paste your note, medical transcription, or research draft here..."
-            className="w-full p-4 rounded-xl bg-slate-950/80 border border-slate-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-slate-200 text-sm font-sans leading-relaxed resize-none outline-none transition disabled:opacity-50"
-          />
-
-          {/* Routing Override Controls */}
-          <div className="pt-2 border-t border-slate-800/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-1.5 text-slate-400">
-              <Sliders className="w-3.5 h-3.5 text-cyan-400" />
-              <span>Routing Override:</span>
-            </div>
-            <div className="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
-              <button
-                type="button"
-                onClick={() => setOverrideMode('auto')}
-                className={`px-2.5 py-1 rounded-lg transition font-medium cursor-pointer ${
-                  overrideMode === 'auto'
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                Auto Hybrid
-              </button>
-              <button
-                type="button"
-                onClick={() => setOverrideMode('force-on-device')}
-                className={`px-2.5 py-1 rounded-lg transition font-medium cursor-pointer ${
-                  overrideMode === 'force-on-device'
-                    ? 'bg-emerald-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                Force On-Device
-              </button>
-              <button
-                type="button"
-                onClick={() => setOverrideMode('force-cloud')}
-                className={`px-2.5 py-1 rounded-lg transition font-medium cursor-pointer ${
-                  overrideMode === 'force-cloud'
-                    ? 'bg-cyan-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                Force Cloud
-              </button>
-            </div>
-          </div>
-
-          {/* Core Action Triggers */}
-          <div className="grid grid-cols-2 gap-2.5 pt-2">
-            <button
-              onClick={() => handleRunAction('Summary', summarizeNote)}
-              disabled={isProcessing || !noteText.trim()}
-              className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl font-medium text-xs bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition cursor-pointer disabled:opacity-50"
-            >
-              <FileText className="w-3.5 h-3.5 text-indigo-400" />
-              <span>Summarize Note</span>
-            </button>
-
-            <button
-              onClick={() => handleRunAction('Actions', extractActionItems)}
-              disabled={isProcessing || !noteText.trim()}
-              className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl font-medium text-xs bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition cursor-pointer disabled:opacity-50"
-            >
-              <CheckSquare className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Extract Actions</span>
-            </button>
-
-            <button
-              onClick={() => handleRunAction('Tags', (text, opts) => generateTags(text, opts))}
-              disabled={isProcessing || !noteText.trim()}
-              className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl font-medium text-xs bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition cursor-pointer disabled:opacity-50"
-            >
-              <Tag className="w-3.5 h-3.5 text-cyan-400" />
-              <span>Generate Tags</span>
-            </button>
-
-            <button
-              onClick={() => handleRunAction('Deep Synthesis', deepSynthesize)}
-              disabled={isProcessing || !noteText.trim()}
-              className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl font-medium text-xs bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white shadow-md shadow-indigo-600/20 transition cursor-pointer disabled:opacity-50"
-            >
-              <BrainCircuit className="w-3.5 h-3.5 text-white" />
-              <span>Deep Synthesis</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Right Column: Streaming Output & Execution Telemetry */}
-        <div className="flex flex-col gap-4 p-5 rounded-2xl bg-slate-900/60 border border-slate-800">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-cyan-400" />
-              <h3 className="font-semibold text-slate-100 text-sm">
-                AI Output {activeAction ? `(${activeAction})` : ''}
+      {/* Main Glassmorphic Container (Framer AI Startup Style) */}
+      <div className="relative z-10 rounded-3xl border border-white/10 bg-[#08080C]/90 backdrop-blur-2xl p-5 sm:p-8 shadow-[0_30px_100px_rgba(0,0,0,0.85)]">
+        
+        {/* Top Workbench Control Bar */}
+        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 pb-6 mb-6 border-b border-white/10">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="w-2 h-2 rounded-full bg-[#8C45FF] animate-pulse" />
+              <h3 className="text-lg font-bold tracking-tight text-white font-sans">
+                Hybrid Intelligence Terminal
               </h3>
+              <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-white/[0.06] text-white/60 border border-white/10">
+                Live Engine
+              </span>
             </div>
-
-            {outputText && (
-              <button
-                onClick={copyToClipboard}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer"
-              >
-                {isCopied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
-                <span>{isCopied ? 'Copied' : 'Copy'}</span>
-              </button>
-            )}
+            <p className="text-xs text-white/50">
+              On-device execution below {config.maxLocalCharLimit.toLocaleString()} characters with automatic Google Cloud Gemini escalation.
+            </p>
           </div>
 
-          {/* Execution Telemetry Badge (Color-coded) */}
-          {metadata && (
-            <div className="flex flex-col gap-2 p-3.5 rounded-xl bg-slate-950/90 border border-slate-800">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                {/* Source Badge */}
-                {metadata.executionSource === 'on-device' ? (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shadow-sm shadow-emerald-500/20">
-                    <Zap className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
-                    ⚡ On-Device (Gemini Nano 4)
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 shadow-sm shadow-cyan-500/20">
-                    <Cloud className="w-3.5 h-3.5 text-cyan-400" />
-                    ☁️ Cloud Fallback (Gemini)
-                  </span>
-                )}
-
-                {/* Latency Metrics */}
-                <div className="flex items-center gap-3 text-xs text-slate-400 font-mono">
-                  <span className="flex items-center gap-1">
-                    <Clock className="w-3 h-3 text-slate-500" />
-                    TTFT: <strong className="text-slate-200">{metadata.timeToFirstTokenMs}ms</strong>
-                  </span>
-                  <span>•</span>
-                  <span>
-                    Total: <strong className="text-slate-200">{metadata.totalLatencyMs}ms</strong>
-                  </span>
-                </div>
-              </div>
-
-              {/* Human-readable Reason */}
-              <div className="text-xs text-slate-400 leading-relaxed font-sans pt-1 border-t border-slate-800/80">
-                <span className="font-semibold text-slate-300">Routing Decision:</span> {metadata.reason}
-              </div>
+          {/* Test Presets & Network State */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/60 border border-white/10 text-xs">
+              <span className={`w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-400' : 'bg-amber-400 animate-ping'}`} />
+              <span className="text-white/80 font-medium">{isOnline ? 'Network Active' : 'Offline Mode'}</span>
             </div>
-          )}
 
-          {/* Streaming Output Box */}
-          <div className="flex-1 min-h-[300px] p-4 rounded-xl bg-slate-950/80 border border-slate-800 overflow-y-auto font-sans text-sm text-slate-200 leading-relaxed">
-            {isProcessing && !outputText && (
-              <div className="h-full flex flex-col items-center justify-center gap-2 text-slate-400 py-12">
-                <div className="w-6 h-6 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-                <span className="text-xs">
-                  Routing prompt via Firebase AI Logic...
-                </span>
-              </div>
-            )}
+            <button
+              onClick={() => setNoteText(SAMPLE_SHORT_NOTE)}
+              disabled={isProcessing}
+              className="framer-btn-secondary px-3 py-1.5 rounded-full text-xs font-medium text-white/90 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              <Zap className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Load Short Note (~400c)</span>
+            </button>
 
-            {errorMessage && (
-              <div className="flex items-start gap-3 p-4 rounded-xl bg-rose-950/30 border border-rose-500/30 text-rose-200 text-xs">
-                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                <div>
-                  <div className="font-semibold mb-1">Execution Notice</div>
-                  <div>{errorMessage}</div>
-                </div>
-              </div>
-            )}
-
-            {outputText ? (
-              <div className="whitespace-pre-wrap font-sans space-y-2">
-                {outputText}
-                {isProcessing && (
-                  <span className="inline-block w-2 h-4 bg-indigo-400 ml-1 animate-pulse align-middle" />
-                )}
-              </div>
-            ) : !isProcessing && !errorMessage ? (
-              <div className="h-full flex flex-col items-center justify-center text-center text-slate-500 py-12">
-                <BrainCircuit className="w-10 h-10 mb-2 opacity-30" />
-                <p className="text-xs">Select an action or load a preset above to execute hybrid inference.</p>
-                <p className="text-[11px] text-slate-600 mt-1">Short notes route on-device; long notes route to cloud.</p>
-              </div>
-            ) : null}
+            <button
+              onClick={() => setNoteText(SAMPLE_LONG_RESEARCH)}
+              disabled={isProcessing}
+              className="framer-btn-secondary px-3 py-1.5 rounded-full text-xs font-medium text-white/90 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              <Cloud className="w-3.5 h-3.5 text-cyan-400" />
+              <span>Load Long Research (~3,500c)</span>
+            </button>
           </div>
-
-          {/* Clear Button */}
-          {outputText && (
-            <div className="flex justify-end">
-              <button
-                onClick={() => { setOutputText(''); setMetadata(null); }}
-                disabled={isProcessing}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition cursor-pointer"
-              >
-                <RotateCcw className="w-3 h-3" />
-                Clear Output
-              </button>
-            </div>
-          )}
         </div>
+
+        {/* Dual-Column Interactive Studio */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          
+          {/* Left Column: Note Input & Dynamic Routing */}
+          <div className="flex flex-col gap-4 p-5 rounded-2xl bg-white/[0.02] border border-white/10">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-white/70">
+                <FileText className="w-4 h-4 text-[#8C45FF]" />
+                <span>Note Workspace</span>
+              </div>
+
+              {/* Progress & Target Indicator */}
+              <div className="flex items-center gap-2 text-xs font-mono">
+                <span className={`font-bold ${isOverThreshold ? 'text-cyan-400' : 'text-emerald-400'}`}>
+                  {charCount.toLocaleString()}
+                </span>
+                <span className="text-white/30">/</span>
+                <span className="text-white/50">{config.maxLocalCharLimit.toLocaleString()}c</span>
+                <div className="w-16 h-1.5 bg-white/10 rounded-full overflow-hidden ml-1">
+                  <div 
+                    className={`h-full transition-all duration-300 ${isOverThreshold ? 'bg-cyan-400' : 'bg-emerald-400'}`}
+                    style={{ width: `${percentage}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Note Textarea */}
+            <textarea
+              value={noteText}
+              onChange={(e) => setNoteText(e.target.value)}
+              disabled={isProcessing}
+              rows={11}
+              placeholder="Paste research, meeting minutes, patient triage drafts, or code..."
+              className="w-full p-4 rounded-xl bg-black/60 border border-white/10 focus:border-[#8C45FF] focus:ring-1 focus:ring-[#8C45FF] text-white text-sm font-sans leading-relaxed resize-none outline-none transition placeholder:text-white/20 disabled:opacity-50"
+            />
+
+            {/* Segmented Mode Override Control */}
+            <div className="flex items-center justify-between pt-2 border-t border-white/10 text-xs">
+              <span className="text-white/50 flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5 text-purple-400" />
+                Execution Mode
+              </span>
+
+              <div className="flex items-center bg-black/60 p-1 rounded-full border border-white/10 text-xs">
+                {(['auto', 'force-on-device', 'force-cloud'] as RoutingOverride[]).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setOverrideMode(mode)}
+                    className={`px-3 py-1 rounded-full font-medium transition cursor-pointer capitalize text-[11px] ${
+                      overrideMode === mode
+                        ? 'bg-gradient-to-r from-[#8C45FF] to-[#D438FF] text-white shadow-sm'
+                        : 'text-white/50 hover:text-white'
+                    }`}
+                  >
+                    {mode === 'auto' ? 'Auto Hybrid' : mode === 'force-on-device' ? 'On-Device' : 'Cloud Only'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Action Buttons Matrix */}
+            <div className="grid grid-cols-2 gap-2.5 pt-2">
+              <button
+                onClick={() => handleRunAction('Summary', summarizeNote)}
+                disabled={isProcessing || !noteText.trim()}
+                className="framer-btn-secondary py-2.5 px-3 rounded-xl font-medium text-xs text-white flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40"
+              >
+                <FileText className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Summarize Note</span>
+              </button>
+
+              <button
+                onClick={() => handleRunAction('Actions', extractActionItems)}
+                disabled={isProcessing || !noteText.trim()}
+                className="framer-btn-secondary py-2.5 px-3 rounded-xl font-medium text-xs text-white flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40"
+              >
+                <CheckSquare className="w-3.5 h-3.5 text-purple-400" />
+                <span>Extract Actions</span>
+              </button>
+
+              <button
+                onClick={() => handleRunAction('Tags', (text, opts) => generateTags(text, opts))}
+                disabled={isProcessing || !noteText.trim()}
+                className="framer-btn-secondary py-2.5 px-3 rounded-xl font-medium text-xs text-white flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40"
+              >
+                <Tag className="w-3.5 h-3.5 text-cyan-400" />
+                <span>Generate Tags</span>
+              </button>
+
+              <button
+                onClick={() => handleRunAction('Deep Synthesis', deepSynthesize)}
+                disabled={isProcessing || !noteText.trim()}
+                className="framer-btn-primary py-2.5 px-3 rounded-xl font-medium text-xs text-white flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 shadow-lg"
+              >
+                <BrainCircuit className="w-3.5 h-3.5 text-white" />
+                <span>Deep Synthesis</span>
+                <ArrowRight className="w-3 h-3 text-white/70" />
+              </button>
+            </div>
+          </div>
+
+          {/* Right Column: AI Output & Live Telemetry Glass */}
+          <div className="flex flex-col gap-4 p-5 rounded-2xl bg-white/[0.02] border border-white/10">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-white/70">
+                <Sparkles className="w-4 h-4 text-[#D438FF]" />
+                <span>Output Stream {activeAction ? `• ${activeAction}` : ''}</span>
+              </div>
+
+              {outputText && (
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={copyToClipboard}
+                    className="framer-btn-secondary px-2.5 py-1 rounded-lg text-xs font-medium text-white/80 flex items-center gap-1.5 cursor-pointer"
+                  >
+                    {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{isCopied ? 'Copied' : 'Copy'}</span>
+                  </button>
+
+                  <button
+                    onClick={() => { setOutputText(''); setMetadata(null); }}
+                    disabled={isProcessing}
+                    className="p-1 rounded-lg text-white/40 hover:text-white hover:bg-white/10 transition cursor-pointer"
+                    title="Clear Output"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Execution Telemetry Badge Bar */}
+            {metadata && (
+              <div className="p-3.5 rounded-xl bg-black/60 border border-white/10 flex flex-col gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  {metadata.executionSource === 'on-device' ? (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shadow-[0_0_15px_rgba(16,185,129,0.3)]">
+                      <Zap className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
+                      ⚡ On-Device (Gemini Nano 4)
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#8C45FF]/20 text-purple-200 border border-[#8C45FF]/40 shadow-[0_0_15px_rgba(140,69,255,0.3)]">
+                      <Cloud className="w-3.5 h-3.5 text-[#D438FF]" />
+                      ☁️ Cloud Fallback (Gemini)
+                    </span>
+                  )}
+
+                  <div className="flex items-center gap-3 text-xs text-white/60 font-mono">
+                    <span className="flex items-center gap-1">
+                      <Clock className="w-3 h-3 text-white/40" />
+                      TTFT: <strong className="text-white">{metadata.timeToFirstTokenMs}ms</strong>
+                    </span>
+                    <span className="text-white/20">•</span>
+                    <span>
+                      Total: <strong className="text-white">{metadata.totalLatencyMs}ms</strong>
+                    </span>
+                  </div>
+                </div>
+
+                <div className="text-[11px] text-white/60 leading-relaxed font-sans pt-1 border-t border-white/5">
+                  <span className="text-white/40 font-mono uppercase text-[10px]">Decision:</span> {metadata.reason}
+                </div>
+              </div>
+            )}
+
+            {/* Terminal Window */}
+            <div className="flex-1 min-h-[300px] p-4 rounded-xl bg-black/70 border border-white/10 overflow-y-auto font-sans text-sm text-white/90 leading-relaxed">
+              {isProcessing && !outputText && (
+                <div className="h-full flex flex-col items-center justify-center gap-3 text-white/60 py-16">
+                  <div className="w-7 h-7 border-2 border-[#8C45FF] border-t-transparent rounded-full animate-spin" />
+                  <span className="text-xs font-mono text-purple-300">
+                    Executing hybrid prompt routing...
+                  </span>
+                </div>
+              )}
+
+              {errorMessage && (
+                <div className="flex items-start gap-3 p-4 rounded-xl bg-rose-950/40 border border-rose-500/30 text-rose-200 text-xs">
+                  <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                  <div>
+                    <div className="font-semibold mb-1">Execution Notice</div>
+                    <div>{errorMessage}</div>
+                  </div>
+                </div>
+              )}
+
+              {outputText ? (
+                <div className="whitespace-pre-wrap font-sans text-white/90">
+                  {outputText}
+                  {isProcessing && (
+                    <span className="inline-block w-2 h-4 bg-[#8C45FF] ml-1 animate-pulse align-middle" />
+                  )}
+                </div>
+              ) : !isProcessing && !errorMessage ? (
+                <div className="h-full flex flex-col items-center justify-center text-center text-white/40 py-16">
+                  <div className="w-12 h-12 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center justify-center mb-3 text-white/40">
+                    <Sparkles className="w-5 h-5 text-purple-400" />
+                  </div>
+                  <p className="text-xs font-medium text-white/70">Terminal Ready</p>
+                  <p className="text-[11px] text-white/40 mt-1 max-w-xs">
+                    Choose an AI action on the left to stream real-time local or cloud intelligence.
+                  </p>
+                </div>
+              ) : null}
+            </div>
+
+          </div>
+
+        </div>
+
       </div>
     </div>
   );
