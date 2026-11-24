@@ -1,0 +1,116 @@
+import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
+import { initializeAppCheck, ReCaptchaV3Provider, type AppCheck } from 'firebase/app-check';
+import { 
+  getAI, 
+  getGenerativeModel, 
+  GoogleAIBackend, 
+  InferenceMode, 
+  InferenceSource, 
+  type AI,
+  type GenerativeModel
+} from 'firebase/ai';
+import { getFirestore, type Firestore } from 'firebase/firestore';
+import { getAuth, type Auth } from 'firebase/auth';
+import { getRemoteConfig, fetchAndActivate, type RemoteConfig } from 'firebase/remote-config';
+
+// 1. Firebase Project Configuration from environment
+const firebaseConfig = {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'demo-api-key',
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || 'demo-project.firebaseapp.com',
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || 'demo-project',
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || 'demo-project.appspot.com',
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '1234567890',
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || '1:1234567890:web:abcdef123456',
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
+};
+
+export const isFirebaseConfigured = Boolean(
+  import.meta.env.VITE_FIREBASE_API_KEY && 
+  import.meta.env.VITE_FIREBASE_PROJECT_ID &&
+  import.meta.env.VITE_FIREBASE_API_KEY !== 'demo-api-key'
+);
+
+// 2. Initialize Firebase App
+export const app: FirebaseApp = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
+
+// 3. Configure App Check with Debug Token support for judging & development
+let appCheckInstance: AppCheck | null = null;
+if (typeof window !== 'undefined') {
+  const debugTokenEnv = import.meta.env.VITE_FIREBASE_APPCHECK_DEBUG_TOKEN;
+  if (debugTokenEnv) {
+    // If set to 'true', Firebase SDK will generate a debug token in console.
+    // If set to a specific UUID, it will use that fixed debug token.
+    (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN: boolean | string }).FIREBASE_APPCHECK_DEBUG_TOKEN = 
+      debugTokenEnv === 'true' ? true : debugTokenEnv;
+  }
+
+  const siteKey = import.meta.env.VITE_FIREBASE_RECAPTCHA_SITE_KEY || '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI'; // Test key fallback
+  try {
+    appCheckInstance = initializeAppCheck(app, {
+      provider: new ReCaptchaV3Provider(siteKey),
+      isTokenAutoRefreshEnabled: true,
+    });
+  } catch (error) {
+    console.warn('[Firebase AppCheck] Initialized in development/fallback mode:', error);
+  }
+}
+export const appCheck = appCheckInstance;
+
+// 4. Initialize Firebase AI Logic (Unified Hybrid Inference SDK)
+let aiInstance: AI | null = null;
+try {
+  aiInstance = getAI(app, {
+    backend: new GoogleAIBackend(),
+  });
+} catch (error) {
+  console.warn('[Firebase AI Logic] Initialization notice:', error);
+}
+export const ai = aiInstance;
+
+// 5. Initialize Firestore
+export const db: Firestore = getFirestore(app);
+
+// 6. Initialize Firebase Auth
+export const auth: Auth = getAuth(app);
+
+// 7. Initialize Remote Config with hybrid routing defaults
+let remoteConfigInstance: RemoteConfig | null = null;
+if (typeof window !== 'undefined') {
+  try {
+    remoteConfigInstance = getRemoteConfig(app);
+    remoteConfigInstance.settings.minimumFetchIntervalMillis = 3600000; // 1 hour for prod, 0 for dev
+    remoteConfigInstance.defaultConfig = {
+      maxLocalCharLimit: 2000,
+      preferOnDevice: true,
+      enableCloudFallback: true,
+      cloudFallbackModel: 'gemini-2.0-flash',
+    };
+
+    // Attempt background fetch & activation
+    fetchAndActivate(remoteConfigInstance).catch((err) => {
+      console.info('[Firebase RemoteConfig] Using default hybrid thresholds:', err.message);
+    });
+  } catch (err) {
+    console.warn('[Firebase RemoteConfig] Init notice:', err);
+  }
+}
+export const remoteConfig = remoteConfigInstance;
+
+// Helper to construct a hybrid model instance with default fallbacks
+export function createHybridGenerativeModel(options?: {
+  mode?: InferenceMode;
+  cloudModel?: string;
+  systemInstruction?: string;
+}): GenerativeModel | null {
+  if (!ai) return null;
+
+  return getGenerativeModel(ai, {
+    mode: options?.mode ?? InferenceMode.PREFER_ON_DEVICE,
+    inCloudParams: {
+      model: options?.cloudModel ?? 'gemini-2.0-flash',
+      systemInstruction: options?.systemInstruction,
+    },
+  });
+}
+
+export { InferenceMode, InferenceSource };
