@@ -1,5 +1,6 @@
 import React from 'react';
-import { Sparkles, ArrowUpRight } from 'lucide-react';
+import { Sparkles, ArrowUpRight, User, LogIn, Check } from 'lucide-react';
+import { type UserProfile } from '../services/auth';
 
 const GithubIcon = ({ className }: { className?: string }) => (
   <svg className={className} viewBox="0 0 24 24" fill="currentColor">
@@ -11,12 +12,16 @@ interface NavbarProps {
   onScrollToWorkbench: () => void;
   onOpenSpecs: () => void;
   isNanoReady: boolean;
+  user: UserProfile;
+  onGoogleSignIn: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ 
   onScrollToWorkbench, 
   onOpenSpecs,
-  isNanoReady 
+  isNanoReady,
+  user,
+  onGoogleSignIn,
 }) => {
   return (
     <header className="fixed top-0 left-0 right-0 z-50 px-4 pt-4 sm:pt-6 pointer-events-none">
@@ -38,12 +43,12 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* Center Links (Framer Style) */}
-        <div className="hidden md:flex items-center gap-6 text-xs font-medium text-white/70">
+        <div className="hidden md:flex items-center gap-5 text-xs font-medium text-white/70">
           <button 
             onClick={onScrollToWorkbench}
             className="hover:text-white transition cursor-pointer"
           >
-            Workbench
+            Workspace
           </button>
           <button 
             onClick={onOpenSpecs}
@@ -53,12 +58,6 @@ export const Navbar: React.FC<NavbarProps> = ({
             <span className={`w-1.5 h-1.5 rounded-full ${isNanoReady ? 'bg-emerald-400' : 'bg-purple-400 animate-pulse'}`} />
           </button>
           <a 
-            href="#architecture" 
-            className="hover:text-white transition"
-          >
-            Architecture
-          </a>
-          <a 
             href="#bento" 
             className="hover:text-white transition"
           >
@@ -66,8 +65,29 @@ export const Navbar: React.FC<NavbarProps> = ({
           </a>
         </div>
 
-        {/* Right Action Button */}
+        {/* Right Section: Auth Badge & CTA */}
         <div className="flex items-center gap-2 sm:gap-3">
+          
+          {/* User Auth Profile Badge */}
+          {user.isAnonymous ? (
+            <button
+              onClick={onGoogleSignIn}
+              className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-white/[0.04] hover:bg-white/[0.08] text-white/80 border border-white/10 transition cursor-pointer"
+              title="Click to upgrade to Google Account sync"
+            >
+              <User className="w-3 h-3 text-purple-400" />
+              <span className="hidden sm:inline">Guest</span>
+              <span className="text-[10px] text-purple-300 font-mono flex items-center gap-0.5 border-l border-white/10 pl-1.5">
+                <LogIn className="w-2.5 h-2.5" /> Link Google
+              </span>
+            </button>
+          ) : (
+            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+              <Check className="w-3 h-3 text-emerald-400" />
+              <span className="truncate max-w-[100px]">{user.displayName || 'Google User'}</span>
+            </div>
+          )}
+
           <a 
             href="https://github.com" 
             target="_blank" 
@@ -82,7 +102,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={onScrollToWorkbench}
             className="framer-btn-primary px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-semibold text-white flex items-center gap-1 cursor-pointer"
           >
-            <span>Try AI Engine</span>
+            <span>Open Studio</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
         </div>

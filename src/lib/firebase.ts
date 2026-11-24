@@ -9,7 +9,13 @@ import {
   type AI,
   type GenerativeModel
 } from 'firebase/ai';
-import { getFirestore, type Firestore } from 'firebase/firestore';
+import { 
+  initializeFirestore, 
+  persistentLocalCache, 
+  persistentMultipleTabManager,
+  getFirestore, 
+  type Firestore 
+} from 'firebase/firestore';
 import { getAuth, type Auth } from 'firebase/auth';
 import { 
   getRemoteConfig, 
@@ -74,8 +80,18 @@ try {
 }
 export const ai = aiInstance;
 
-// 5. Initialize Firestore
-export const db: Firestore = getFirestore(app);
+// 5. Initialize Firestore with Offline-First Persistent Cache (IndexedDB)
+let dbInstance: Firestore;
+try {
+  dbInstance = initializeFirestore(app, {
+    localCache: persistentLocalCache({
+      tabManager: persistentMultipleTabManager(),
+    }),
+  });
+} catch {
+  dbInstance = getFirestore(app);
+}
+export const db: Firestore = dbInstance;
 
 // 6. Initialize Firebase Auth
 export const auth: Auth = getAuth(app);

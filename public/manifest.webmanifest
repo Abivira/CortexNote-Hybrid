@@ -1,0 +1,19 @@
+{
+  "name": "CortexNote Hybrid — Offline & Cloud Knowledge Workspace",
+  "short_name": "CortexNote",
+  "description": "Intelligent privacy-first notes running on-device with Gemini Nano 4 and scaling to Google Cloud Gemini via Firebase AI Logic.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#030014",
+  "theme_color": "#8C45FF",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
