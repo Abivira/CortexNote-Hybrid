@@ -28,10 +28,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="absolute inset-0 rounded-xl border border-white/40" />
           </div>
           <div className="flex items-center gap-2">
-            <span className="font-bold text-sm tracking-tight text-white font-sans">
+            <span className="font-exchange text-lg tracking-wide text-white">
               CortexNote
             </span>
-            <span className="hidden sm:inline-block px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase rounded-full bg-white/[0.08] text-white/70 border border-white/10">
+            <span className="hidden sm:inline-block px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase rounded-full bg-white/[0.08] text-white/70 border border-white/10 font-sans">
               Hybrid AI
             </span>
           </div>

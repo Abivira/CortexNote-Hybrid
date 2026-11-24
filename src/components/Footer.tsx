@@ -18,7 +18,7 @@ export const Footer: React.FC = () => {
             <Sparkles className="w-4 h-4 text-white" />
           </div>
           <div>
-            <div className="text-sm font-bold tracking-tight text-white">
+            <div className="text-base font-exchange tracking-wide text-white">
               CortexNote Hybrid
             </div>
             <div className="text-xs text-white/40">

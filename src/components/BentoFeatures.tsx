@@ -9,7 +9,7 @@ export const BentoFeatures: React.FC = () => {
           <Cpu className="w-3.5 h-3.5 text-[#8C45FF]" />
           <span>Next-Generation Hybrid AI Architecture</span>
         </div>
-        <h2 className="text-3xl sm:text-5xl font-extrabold tracking-[-0.04em] text-white mb-4">
+        <h2 className="text-3xl sm:text-5xl md:text-6xl font-exchange text-white mb-4">
           Engineered for speed, privacy, and limitless context.
         </h2>
         <p className="text-sm sm:text-base text-white/60 leading-relaxed">
@@ -33,7 +33,7 @@ export const BentoFeatures: React.FC = () => {
               ⚡ Local DirectML / WebGPU
             </div>
             
-            <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-white mb-2">
+            <h3 className="text-2xl sm:text-3xl font-exchange text-white mb-2">
               On-Device Gemini Nano 4
             </h3>
             <p className="text-sm text-white/60 max-w-lg mb-6 leading-relaxed">
@@ -63,7 +63,7 @@ export const BentoFeatures: React.FC = () => {
             <Lock className="w-3 h-3" /> App Check Attestation
           </div>
 
-          <h3 className="text-xl font-bold tracking-tight text-white mb-2">
+          <h3 className="text-xl sm:text-2xl font-exchange text-white mb-2">
             Zero-Trust Cloud Gate
           </h3>
           <p className="text-xs text-white/60 leading-relaxed mb-4">
@@ -86,7 +86,7 @@ export const BentoFeatures: React.FC = () => {
             Firebase Remote Config
           </div>
 
-          <h3 className="text-xl font-bold tracking-tight text-white mb-2">
+          <h3 className="text-xl sm:text-2xl font-exchange text-white mb-2">
             Dynamic Threshold Routing
           </h3>
           <p className="text-xs text-white/60 leading-relaxed mb-4">
@@ -112,7 +112,7 @@ export const BentoFeatures: React.FC = () => {
               Google Cloud Gemini 2.0
             </div>
 
-            <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-white mb-2">
+            <h3 className="text-2xl sm:text-3xl font-exchange text-white mb-2">
               Deep Multi-Document Synthesis
             </h3>
             <p className="text-sm text-white/60 max-w-xl mb-6 leading-relaxed">

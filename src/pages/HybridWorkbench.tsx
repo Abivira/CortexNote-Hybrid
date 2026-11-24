@@ -137,7 +137,7 @@ export const HybridWorkbench: React.FC = () => {
           <div>
             <div className="flex items-center gap-2 mb-1">
               <span className="w-2 h-2 rounded-full bg-[#8C45FF] animate-pulse" />
-              <h3 className="text-lg font-bold tracking-tight text-white font-sans">
+              <h3 className="text-xl font-exchange tracking-wide text-white">
                 Hybrid Intelligence Terminal
               </h3>
               <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-white/[0.06] text-white/60 border border-white/10">
