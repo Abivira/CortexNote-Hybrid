@@ -7,6 +7,7 @@ import { Footer } from './components/Footer';
 import { DiagnosticsDrawer } from './components/DiagnosticsDrawer';
 import { RemoteConfigModal } from './components/RemoteConfigModal';
 import { AmbientFactTicker } from './components/AmbientFactTicker';
+import { AnimatedBackground } from './components/AnimatedBackground';
 import { checkChromeNanoAvailability, getHybridConfig, type NanoCapabilities } from './services/ai/hybridEngine';
 import { initAuthListener, signInWithGoogle, type UserProfile } from './services/auth';
 
@@ -81,9 +82,8 @@ export function App() {
   return (
     <div className="min-h-screen bg-[#030014] text-white selection:bg-[#8C45FF] selection:text-white relative overflow-x-hidden font-sans">
       
-      {/* Background radial spotlight and grid pattern */}
-      <div className="fixed inset-0 framer-grid-pattern pointer-events-none opacity-60 z-0" />
-      <div className="fixed inset-0 framer-radial-glow pointer-events-none z-0" />
+      {/* Live Animated Neural Mesh & Aurora Background */}
+      <AnimatedBackground />
 
       {/* Floating Capsule Navbar */}
       <Navbar
