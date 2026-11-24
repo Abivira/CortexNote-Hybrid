@@ -3,7 +3,9 @@ import { Zap, ShieldCheck, Sliders, Cpu, CloudRain, Lock } from 'lucide-react';
 
 export const BentoFeatures: React.FC = () => {
   return (
-    <section id="bento" className="w-full py-16">
+    <section id="bento" className="w-full py-16 relative">
+      {/* Dynamic ambient purple glow for Bento Section */}
+      <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[750px] h-[550px] bg-gradient-to-r from-[#8C45FF]/20 via-[#D438FF]/15 to-[#4A208A]/25 rounded-full blur-[140px] pointer-events-none" />
       <div className="text-center max-w-2xl mx-auto mb-12">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-white/[0.05] border border-white/10 text-purple-300 mb-3">
           <Cpu className="w-3.5 h-3.5 text-[#8C45FF]" />

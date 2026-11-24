@@ -280,8 +280,8 @@ export const Workspace: React.FC<WorkspaceProps> = ({
 
   return (
     <div id="workbench" className="w-full relative">
-      {/* Background Glow */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] bg-[#8C45FF]/10 rounded-full blur-[140px] pointer-events-none" />
+      {/* Background Multi-Stage Violet & Magenta Glow */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[800px] bg-gradient-to-tr from-[#8C45FF]/25 via-[#D438FF]/20 to-[#371866]/35 rounded-full blur-[140px] pointer-events-none" />
 
       {/* 3-Pane Research Studio Frame */}
       <div className="relative z-10 rounded-3xl border border-white/10 bg-[#08080C]/95 backdrop-blur-2xl shadow-[0_30px_100px_rgba(0,0,0,0.9)] overflow-hidden">
