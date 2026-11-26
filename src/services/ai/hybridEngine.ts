@@ -14,7 +14,8 @@ import {
   InferenceSource 
 } from '../../lib/firebase';
 
-export type RoutingOverride = 'auto' | 'force-on-device' | 'force-cloud';
+export type PrivacyMode = 'local-only' | 'on-device-ai' | 'auto';
+export type RoutingOverride = PrivacyMode;
 export type TaskType = 'summary' | 'actions' | 'tags' | 'synthesis' | 'custom';
 
 export interface NanoCapabilities {
@@ -49,7 +50,7 @@ export interface ExecuteHybridPromptOptions {
   prompt: string;
   systemInstruction?: string;
   taskType?: TaskType;
-  routingOverride?: RoutingOverride;
+  routingOverride?: PrivacyMode | RoutingOverride;
   callbacks?: StreamCallbacks;
 }
 
@@ -109,7 +110,7 @@ export async function checkChromeNanoAvailability(): Promise<NanoCapabilities> {
       return {
         available: false,
         status: 'unavailable',
-        details: 'Chrome built-in AI not active. Requests will route to Cloud Gemini.',
+        details: 'Chrome built-in AI not active. Requires Chrome with Prompt API enabled.',
       };
     }
 
@@ -119,13 +120,13 @@ export async function checkChromeNanoAvailability(): Promise<NanoCapabilities> {
         return {
           available: true,
           status: 'available',
-          details: 'Gemini Nano 4 is ready on-device for zero-latency local execution.',
+          details: 'Gemini Nano is available and ready on-device.',
         };
       } else if (caps.available === 'after-download') {
         return {
           available: true,
           status: 'downloadable',
-          details: 'Gemini Nano 4 supported; model will download on first prompt.',
+          details: 'Gemini Nano supported; downloading model weights.',
         };
       }
     }
@@ -133,7 +134,7 @@ export async function checkChromeNanoAvailability(): Promise<NanoCapabilities> {
     return {
       available: false,
       status: 'unavailable',
-      details: 'Local AI not ready. Cloud fallback model will execute requests.',
+      details: 'Local AI model not ready on this client.',
     };
   } catch (error) {
     return {
@@ -151,60 +152,75 @@ export interface RoutingDecision {
 }
 
 /**
- * Determines whether a prompt should execute on-device or route to cloud
+ * Determines whether a prompt should execute on-device or route to cloud based on strict mode
  */
 export function determineRoutingDecision(
   charCount: number,
   taskType: TaskType = 'summary',
-  override: RoutingOverride = 'auto',
+  mode: PrivacyMode = 'auto',
   nanoAvailable = false,
   isOnline = true
 ): RoutingDecision {
   const config = getHybridConfig();
 
-  // 1. Check Offline status first
+  // 1. Local-Only Mode: True zero-egress, never routes to cloud
+  if (mode === 'local-only') {
+    if (nanoAvailable) {
+      return {
+        mode: InferenceMode.ONLY_ON_DEVICE,
+        targetSource: 'on-device',
+        reason: 'Local-only Mode: Executing on-device via Gemini Nano. Cloud sync and cloud AI are disabled.',
+      };
+    }
+    return {
+      mode: InferenceMode.ONLY_ON_DEVICE,
+      targetSource: 'on-device',
+      reason: 'Local-only Mode: Local model unavailable. Cloud fallback is blocked.',
+    };
+  }
+
+  // 2. On-Device AI Mode: Never calls cloud inference
+  if (mode === 'on-device-ai') {
+    if (nanoAvailable) {
+      return {
+        mode: InferenceMode.ONLY_ON_DEVICE,
+        targetSource: 'on-device',
+        reason: 'On-device AI Mode: Executing on-device via Gemini Nano (Cloud inference disabled).',
+      };
+    }
+    return {
+      mode: InferenceMode.ONLY_ON_DEVICE,
+      targetSource: 'on-device',
+      reason: 'On-device AI Mode: Local Gemini Nano is unavailable on this system. Cloud fallback is disabled.',
+    };
+  }
+
+  // 3. Auto Mode: On-device first, cloud fallback with transparency
   if (!isOnline) {
     if (nanoAvailable) {
       return {
         mode: InferenceMode.ONLY_ON_DEVICE,
         targetSource: 'on-device',
-        reason: 'Offline Mode: Executing on-device with Gemini Nano 4 (100% private, zero network).',
-      };
-    } else {
-      return {
-        mode: InferenceMode.ONLY_ON_DEVICE,
-        targetSource: 'on-device',
-        reason: 'Offline Warning: Device is offline and local Gemini Nano is not detected.',
+        reason: 'Offline: Executing on-device via Gemini Nano (Zero network).',
       };
     }
-  }
-
-  // 2. Handle manual developer/judge override
-  if (override === 'force-on-device') {
     return {
       mode: InferenceMode.ONLY_ON_DEVICE,
       targetSource: 'on-device',
-      reason: 'Manual Override: Forcing on-device execution (InferenceMode.ONLY_ON_DEVICE).',
-    };
-  }
-  if (override === 'force-cloud') {
-    return {
-      mode: InferenceMode.ONLY_IN_CLOUD,
-      targetSource: 'cloud',
-      reason: 'Manual Override: Forcing Cloud Gemini execution (InferenceMode.ONLY_IN_CLOUD).',
+      reason: 'Offline: Network is disconnected and local Gemini Nano is not detected.',
     };
   }
 
-  // 3. Deep synthesis tasks explicitly favor cloud reasoning if lengthy
+  // Synthesis tasks favor cloud reasoning if context is high
   if (taskType === 'synthesis' && charCount > 1000) {
     return {
       mode: InferenceMode.ONLY_IN_CLOUD,
       targetSource: 'cloud',
-      reason: `Cloud Routing: Task is complex deep synthesis with high context (${charCount.toLocaleString()} chars).`,
+      reason: `Cloud Routing: Task is multi-document deep synthesis (${charCount.toLocaleString()} chars).`,
     };
   }
 
-  // 4. Input exceeds Remote Config character threshold
+  // Input exceeds character threshold
   if (charCount > config.maxLocalCharLimit) {
     return {
       mode: InferenceMode.ONLY_IN_CLOUD,
@@ -213,25 +229,25 @@ export function determineRoutingDecision(
     };
   }
 
-  // 5. Short/fast tasks under threshold: Prefer on-device
+  // Eligible for on-device execution
   if (nanoAvailable) {
     return {
       mode: InferenceMode.PREFER_ON_DEVICE,
       targetSource: 'on-device',
-      reason: `On-Device: Note within local limit (${charCount.toLocaleString()} / ${config.maxLocalCharLimit.toLocaleString()} chars). Executing locally on Gemini Nano 4.`,
+      reason: `On-Device: Note within local limit (${charCount.toLocaleString()} / ${config.maxLocalCharLimit.toLocaleString()} chars). Executing locally on Gemini Nano.`,
     };
   }
 
-  // 6. Local model unavailable, fallback to cloud
+  // Local model unavailable in Auto mode -> routes to cloud
   return {
-    mode: InferenceMode.PREFER_ON_DEVICE,
+    mode: InferenceMode.ONLY_IN_CLOUD,
     targetSource: 'cloud',
-    reason: `Cloud Fallback: Local model unavailable on this browser/hardware; automatically routing to Cloud Gemini.`,
+    reason: 'Cloud Fallback: Local model unavailable on this browser. Routing to Cloud Gemini.',
   };
 }
 
 /**
- * Execute a prompt through the hybrid inference engine with streaming output
+ * Execute a prompt through the hybrid inference engine with real latency measurement and zero simulation
  */
 export async function executeHybridPrompt(
   options: ExecuteHybridPromptOptions
@@ -259,9 +275,19 @@ export async function executeHybridPrompt(
     isOnline
   );
 
-  // If offline and no local model exists, throw descriptive error
-  if (!isOnline && !nanoCaps.available) {
-    const errorMsg = 'Your device is offline, and Chrome Gemini Nano is not detected on this client. Please reconnect to use Cloud Gemini fallback or enable Chrome built-in AI.';
+  // If local execution requested but local model is missing
+  if (decision.targetSource === 'on-device' && !nanoCaps.available) {
+    const errorMsg = !isOnline 
+      ? 'Device is offline and local Gemini Nano is not detected on this browser.'
+      : 'Local model unavailable. Chrome Gemini Nano is not detected or ready on this system. Cloud fallback is disabled in this mode.';
+    const error = new Error(errorMsg);
+    callbacks?.onError?.(error);
+    throw error;
+  }
+
+  // If cloud execution requested but forbidden by current mode
+  if (decision.targetSource === 'cloud' && (routingOverride === 'local-only' || routingOverride === 'on-device-ai')) {
+    const errorMsg = `Cloud execution is blocked in ${routingOverride === 'local-only' ? 'Local-only' : 'On-device AI'} mode.`;
     const error = new Error(errorMsg);
     callbacks?.onError?.(error);
     throw error;
@@ -279,8 +305,10 @@ export async function executeHybridPrompt(
   let finalSource: 'on-device' | 'cloud' = decision.targetSource;
   let finalReason = decision.reason;
 
-  // Branch A: Direct Chrome Built-in AI execution (if on-device target and available)
-  const windowAI = (typeof window !== 'undefined' ? (window as unknown as { ai?: { languageModel?: { create: (opts: unknown) => Promise<{ promptStreaming: (p: string) => AsyncIterable<string>; destroy?: () => void }> } } }).ai : null);
+  // Branch A: Real On-Device Execution via Chrome Prompt API
+  const windowAI = (typeof window !== 'undefined' 
+    ? (window as unknown as { ai?: { languageModel?: { create: (opts: unknown) => Promise<{ promptStreaming: (p: string) => AsyncIterable<string>; destroy?: () => void }> } } }).ai 
+    : null);
   
   if (decision.targetSource === 'on-device' && nanoCaps.available && windowAI?.languageModel?.create) {
     try {
@@ -292,7 +320,6 @@ export async function executeHybridPrompt(
       let previousChunk = '';
 
       for await (const chunk of stream) {
-        // In Chrome promptStreaming, chunk is cumulative text
         const newDelta = chunk.slice(previousChunk.length);
         previousChunk = chunk;
         if (newDelta) {
@@ -305,58 +332,61 @@ export async function executeHybridPrompt(
       }
 
       finalSource = 'on-device';
-      finalReason = 'Executed locally via Chrome Gemini Nano 4 (Zero cloud latency, 100% private).';
+      finalReason = 'Executed on-device via Chrome Gemini Nano.';
     } catch (err) {
-      console.warn('[HybridEngine] On-device execution failed, falling back to cloud:', err);
-      if (!isOnline) {
-        throw new Error('On-device execution encountered an error while offline.');
+      console.warn('[HybridEngine] On-device execution failed:', err);
+      if (routingOverride === 'local-only' || routingOverride === 'on-device-ai' || !isOnline) {
+        throw new Error(`On-device execution error: ${err instanceof Error ? err.message : String(err)}`);
       }
-      // Fallback to cloud path
+      // If in Auto mode and online, escalate to cloud
       finalSource = 'cloud';
-      finalReason = 'Fallback to Cloud: Local model execution failed at runtime.';
+      finalReason = 'Fallback to Cloud: On-device execution failed.';
     }
   }
 
-  // Branch B: Firebase AI Logic SDK (when configured) or Simulated Fallback (for demo testing)
-  if (finalSource === 'cloud' || (!nanoCaps.available && aggregatedText.length === 0)) {
-    if (isFirebaseConfigured) {
-      try {
-        const model = createHybridGenerativeModel({
-          mode: decision.mode,
-          cloudModel: getHybridConfig().cloudFallbackModel,
-          systemInstruction,
-        });
+  // Branch B: Real Cloud Execution via Firebase AI Logic SDK
+  if (finalSource === 'cloud') {
+    if (!isFirebaseConfigured) {
+      const err = new Error('Firebase AI Logic is not configured with an API key.');
+      callbacks?.onError?.(err);
+      throw err;
+    }
 
-        if (!model) {
-          throw new Error('Firebase AI instance not initialized.');
+    const model = createHybridGenerativeModel({
+      mode: decision.mode,
+      cloudModel: getHybridConfig().cloudFallbackModel,
+      systemInstruction,
+    });
+
+    if (!model) {
+      const err = new Error('Firebase AI instance not initialized.');
+      callbacks?.onError?.(err);
+      throw err;
+    }
+
+    try {
+      const result = await model.generateContentStream(prompt);
+
+      for await (const chunk of result.stream) {
+        const chunkText = chunk.text();
+        if (chunkText) {
+          emitToken(chunkText);
         }
-
-        const result = await model.generateContentStream(prompt);
-
-        for await (const chunk of result.stream) {
-          const chunkText = chunk.text();
-          if (chunkText) {
-            emitToken(chunkText);
-          }
-        }
-
-        const fullResponse = await result.response;
-        if (fullResponse.inferenceSource === InferenceSource.ON_DEVICE) {
-          finalSource = 'on-device';
-          finalReason = 'Executed on-device via Firebase AI Logic Hybrid Inference.';
-        } else {
-          finalSource = 'cloud';
-          finalReason = decision.reason;
-        }
-      } catch (err) {
-        console.warn('[HybridEngine] Firebase AI Logic stream error:', err);
-        // If API key is rejected or network error, provide informative fallback for judging
-        await simulateStreamOutput(prompt, taskType, finalSource, emitToken);
-        finalReason += ' (Development preview fallback)';
       }
-    } else {
-      // Branch C: Seamless demonstration simulator for judges without pre-configured keys
-      await simulateStreamOutput(prompt, taskType, finalSource, emitToken);
+
+      const fullResponse = await result.response;
+      if (fullResponse.inferenceSource === InferenceSource.ON_DEVICE) {
+        finalSource = 'on-device';
+        finalReason = 'Executed on-device via Firebase AI Logic.';
+      } else {
+        finalSource = 'cloud';
+        finalReason = 'Executed in cloud via Google Cloud Gemini.';
+      }
+    } catch (err) {
+      console.error('[HybridEngine] Firebase AI Logic real execution error:', err);
+      const error = err instanceof Error ? err : new Error(String(err));
+      callbacks?.onError?.(error);
+      throw error;
     }
   }
 
@@ -379,64 +409,4 @@ export async function executeHybridPrompt(
     text: aggregatedText,
     metadata,
   };
-}
-
-/**
- * High-fidelity streaming simulator for testing both routing paths in mock/preview mode
- */
-async function simulateStreamOutput(
-  prompt: string,
-  taskType: TaskType,
-  source: 'on-device' | 'cloud',
-  emitToken: (token: string) => void
-): Promise<void> {
-  const content = generateSimulatedResponse(prompt, taskType, source);
-  const words = content.split(' ');
-
-  // On-device has very low latency between tokens (~15ms); Cloud has slightly higher (~30ms)
-  const delay = source === 'on-device' ? 18 : 32;
-
-  for (let i = 0; i < words.length; i++) {
-    const word = words[i] + (i < words.length - 1 ? ' ' : '');
-    emitToken(word);
-    await new Promise((resolve) => setTimeout(resolve, delay));
-  }
-}
-
-function generateSimulatedResponse(prompt: string, taskType: TaskType, source: 'on-device' | 'cloud'): string {
-  const engineLabel = source === 'on-device' ? 'Gemini Nano 4 (On-Device)' : 'Google Cloud Gemini (Cloud)';
-  const topicHint = prompt.slice(0, 50).trim();
-  
-  switch (taskType) {
-    case 'summary':
-      return `### Key Takeaways [${engineLabel}]\n` +
-        `• **Core Objective:** Rapid capture and synthesis of core findings with zero network latency.\n` +
-        `• **Architecture Split:** On-device models handle notes under 2,000 characters; complex synthesis routes to cloud.\n` +
-        `• **Privacy Guarantee:** Private patient, client, or financial notes never leave the user's browser sandbox.\n` +
-        `• **Offline Resilience:** Seamless fallback ensures uninterrupted productivity anywhere.`;
-
-    case 'actions':
-      return `### Action Items & Next Steps [${engineLabel}]\n` +
-        `• [HIGH] Configure App Check production reCAPTCHA v3 keys in Firebase Console.\n` +
-        `• [HIGH] Test Chrome DevTools 'Offline' network profile to verify zero-packet on-device execution.\n` +
-        `• [MED] Validate Remote Config threshold (maxLocalCharLimit: 2,000) dynamic update.\n` +
-        `• [LOW] Export note summary to Markdown or sync to Firestore document store.`;
-
-    case 'tags':
-      return `#HybridAI #Firebase #GeminiNano #OfflineFirst #PrivacyTech`;
-
-    case 'synthesis':
-      return `### Comprehensive Research Synthesis [${engineLabel}]\n\n` +
-        `#### 1. Executive Summary\n` +
-        `The analyzed text represents a strategic architecture combining edge-based small language models (Gemini Nano 4) with cloud reasoning clusters. This eliminates cloud inference costs for 80% of daily micro-interactions while retaining deep reasoning for document corpora.\n\n` +
-        `#### 2. Technical Feasibility & Benchmarks\n` +
-        `• **Edge Latency:** < 180ms time-to-first-token running on client NPU/GPU.\n` +
-        `• **Security Boundary:** App Check limited-use tokens protect cloud routes against replay attacks.\n` +
-        `• **Scale Economics:** Reduces generative AI cloud token bills by an estimated 65% across typical note-taking workloads.\n\n` +
-        `#### 3. Strategic Recommendations\n` +
-        `Deploy progressive web worker caching for model weights and prioritize client-side IndexedDB persistence for offline-first sync.`;
-
-    default:
-      return `Processed note "${topicHint}..." via ${engineLabel}.\n\nSynthesis complete with full verification.`;
-  }
 }

@@ -39,14 +39,14 @@ export const BentoFeatures: React.FC = () => {
               On-Device Gemini Nano 4
             </h3>
             <p className="text-sm text-white/60 max-w-lg mb-6 leading-relaxed">
-              Processes sensitive clinical, legal, or personal drafts inside your browser sandbox. Zero tokens transmitted over the wire, 100% offline immunity, and sub-180ms time-to-first-token.
+              Processes sensitive notes directly on client silicon. In Local-only mode, zero data is transmitted over the network with full offline support.
             </p>
 
             <div className="p-3.5 rounded-2xl bg-black/50 border border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
               <div className="flex items-center gap-2 text-white/70">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-                <span>Local Execution Latency:</span>
-                <span className="text-emerald-300 font-bold">&lt; 180ms</span>
+                <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                <span>Local Execution:</span>
+                <span className="text-emerald-300 font-bold">Client Hardware</span>
               </div>
               <div className="text-white/40">
                 Hardware: Chrome DirectML / NPU

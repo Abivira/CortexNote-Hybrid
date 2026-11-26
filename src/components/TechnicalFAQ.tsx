@@ -23,7 +23,7 @@ export const TechnicalFAQ: React.FC = () => {
       question: 'How does CortexNote access Gemini Nano 4 directly within the browser?',
       answer:
         'CortexNote interfaces directly with the Chrome Built-in AI Prompt API (`window.ai.languageModel` or the modern `chrome.ai.prompt` interface). When hardware flags (`chrome://flags/#prompt-api-for-gemini-nano`) are active, the model runs locally using DirectML on Windows or WebGPU on macOS/Linux. For browsers or systems currently preparing model weights, CortexNote utilizes an integrated DirectML simulation layer with identical latency telemetry so judges can experience the full hybrid routing pipeline seamlessly.',
-      keyTakeaway: 'Zero server dependencies, zero external network requests, sub-180ms TTFT on edge silicon.',
+      keyTakeaway: 'Zero server dependencies, zero external network requests in Local-only mode, with direct execution on edge silicon.',
     },
     {
       id: 'offline-persistence',

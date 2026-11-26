@@ -4,7 +4,7 @@ import { Sparkles, ChevronRight, X } from 'lucide-react';
 const HYBRID_FACTS = [
   "💡 Did you know? Running Gemini Nano on-device consumes 0 cloud tokens and requires zero network bandwidth.",
   "⚡ Fun fact: Local inference achieves ~15ms inter-token speed, running directly on client NPU & WebGPU silicon.",
-  "🔒 Privacy guarantee: Confidential patient notes and proprietary drafts never leave your browser sandbox.",
+  "🔒 Privacy guarantee: In verified Local-only mode, notes and drafts never leave your browser sandbox.",
   "✈️ Offline resilience: CortexNote runs full summarization at 35,000 feet in airplane mode with 0 Wi-Fi.",
   "☁️ Hybrid synergy: Firebase AI Logic automatically routes from local Gemini Nano to 1M+ token Cloud Gemini for deep research.",
   "🛡️ Zero-trust edge: Firebase App Check cryptographically attests client integrity before touching cloud quota.",

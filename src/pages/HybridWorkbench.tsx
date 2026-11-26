@@ -31,7 +31,7 @@ const SAMPLE_SHORT_NOTE = `Meeting Notes: Firebase AI Logic Integration Strategy
 • Met with mobile & web core architecture teams today.
 • Identified that 78% of user notes are short drafts (< 1,500 characters) such as patient triage memos, field inspections, and daily standups.
 • Decided to route all quick bullet summaries and action-item parses to on-device Gemini Nano 4.
-• Key privacy win: Sensitive customer identifiers never leave the client browser.
+• Key privacy win: In Local-only mode, sensitive customer identifiers never leave the client browser.
 • Next milestone: Register App Check debug tokens for team verification before Friday.
 • Action: Elena to test offline PWA caching and measure battery impact on laptops.`;
 
@@ -221,7 +221,7 @@ export const HybridWorkbench: React.FC = () => {
               </span>
 
               <div className="flex items-center bg-black/60 p-1 rounded-full border border-white/10 text-xs">
-                {(['auto', 'force-on-device', 'force-cloud'] as RoutingOverride[]).map((mode) => (
+                {(['auto', 'on-device-ai', 'local-only'] as RoutingOverride[]).map((mode) => (
                   <button
                     key={mode}
                     type="button"
@@ -232,7 +232,7 @@ export const HybridWorkbench: React.FC = () => {
                         : 'text-white/50 hover:text-white'
                     }`}
                   >
-                    {mode === 'auto' ? 'Auto Hybrid' : mode === 'force-on-device' ? 'On-Device' : 'Cloud Only'}
+                    {mode === 'auto' ? 'Auto Hybrid' : mode === 'on-device-ai' ? 'On-Device' : 'Local Only'}
                   </button>
                 ))}
               </div>

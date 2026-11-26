@@ -19,15 +19,33 @@ export interface UserProfile {
   displayName: string | null;
   email: string | null;
   photoURL: string | null;
+  authError?: string | null;
+  isLocalOnlyFallback?: boolean;
 }
 
-const DEMO_GUEST_USER: UserProfile = {
+export const DEMO_GUEST_USER: UserProfile = {
   uid: 'guest-local-researcher',
   isAnonymous: true,
   displayName: 'Guest Researcher',
   email: null,
   photoURL: null,
+  authError: null,
+  isLocalOnlyFallback: true,
 };
+
+export function getAuthErrorMessage(err: unknown): string {
+  if (typeof err === 'object' && err !== null && 'code' in err) {
+    const code = (err as { code: string }).code;
+    if (code === 'auth/configuration-not-found' || code === 'auth/admin-restricted-operation' || code === 'auth/operation-not-allowed') {
+      return 'Anonymous Authentication is disabled in Firebase Console. Operating in local-only storage.';
+    }
+    if (code === 'auth/network-request-failed') {
+      return 'Network offline. Using local-only storage.';
+    }
+    return `Authentication notice (${code}). Operating in local-only storage.`;
+  }
+  return 'Authentication unavailable. Operating in local-only storage.';
+}
 
 /**
  * Initialize auth listener with automatic anonymous onboarding
@@ -41,15 +59,28 @@ export function initAuthListener(onUserChange: (user: UserProfile) => void): () 
 
   const unsubscribe = onAuthStateChanged(auth, async (user) => {
     if (user) {
-      onUserChange(mapFirebaseUser(user));
+      onUserChange({
+        ...mapFirebaseUser(user),
+        authError: null,
+        isLocalOnlyFallback: false,
+      });
     } else {
       try {
         // Auto-sign in anonymously on first visit (zero login wall for judges)
         const credential = await signInAnonymously(auth);
-        onUserChange(mapFirebaseUser(credential.user));
+        onUserChange({
+          ...mapFirebaseUser(credential.user),
+          authError: null,
+          isLocalOnlyFallback: false,
+        });
       } catch (err) {
-        console.warn('[Auth] Anonymous sign-in fallback to local demo user:', err);
-        onUserChange(DEMO_GUEST_USER);
+        const errorReason = getAuthErrorMessage(err);
+        console.warn('[Auth] Anonymous sign-in failed. Falling back honestly to local-only storage:', err);
+        onUserChange({
+          ...DEMO_GUEST_USER,
+          authError: errorReason,
+          isLocalOnlyFallback: true,
+        });
       }
     }
   });

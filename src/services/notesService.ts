@@ -11,11 +11,13 @@ import {
   onSnapshot, 
   query, 
   orderBy, 
-  serverTimestamp 
+  serverTimestamp,
+  disableNetwork,
+  enableNetwork 
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from '../lib/firebase';
 import { deepSynthesize } from './ai/noteActions';
-import { type ExecutionMetadata } from './ai/hybridEngine';
+import { type ExecutionMetadata, type PrivacyMode } from './ai/hybridEngine';
 
 export interface ActionItem {
   id: string;
@@ -49,7 +51,7 @@ export const DEMO_NOTES: Omit<Note, 'id' | 'createdAt' | 'updatedAt'>[] = [
 • Met with mobile & web core architecture teams today.
 • Identified that 78% of user notes are short drafts (< 1,500 characters) such as patient triage memos, field inspections, and daily standups.
 • Decided to route all quick bullet summaries and action-item parses to on-device Gemini Nano 4.
-• Key privacy win: Sensitive customer identifiers never leave the client browser.
+• Key privacy win: In Local-only mode, sensitive customer identifiers never leave the client browser.
 • Next milestone: Register App Check debug tokens for team verification before Friday.
 • Action: Elena to test offline PWA caching and measure battery impact on laptops.`,
     tags: ['#Standup', '#Firebase', '#Nano4'],
@@ -103,16 +105,33 @@ Deploy adaptive client-side caching for local embeddings, configure Firebase Rem
     tags: ['#Architecture', '#CloudGemini', '#Research', '#Benchmarks'],
     lastExecutionSource: 'cloud',
     summary: '• Split-brain architecture: Gemini Nano on-device for drafts + Cloud Gemini for synthesis.\n• 72% reduction in cloud API costs across daily micro-tasks.\n• App Check verifies client requests at edge.',
-    deepSynthesis: `#### Executive Synthesis [Google Cloud Gemini]\n1. Strategic Architecture: Edge-local execution eliminates cloud compute overhead on 80% of daily transactions.\n2. Security Boundary: Firebase App Check prevents credential scraping and limits cloud access to attested clients.\n3. Latency Profile: DirectML acceleration delivers sub-180ms TTFT on modern client hardware.`
+    deepSynthesis: `#### Executive Synthesis [Google Cloud Gemini]\n1. Strategic Architecture: Edge-local execution eliminates cloud compute overhead on 80% of daily transactions.\n2. Security Boundary: Firebase App Check prevents credential scraping and limits cloud access to attested clients.\n3. Latency Profile: DirectML acceleration executes locally on client hardware without network round-trip overhead.`
   }
 ];
+
+export type SyncStatusState =
+  | 'idle'
+  | 'saving'
+  | 'saved-locally'
+  | 'saved-cloud'
+  | 'offline-sync-later'
+  | 'sync-failed-auth'
+  | 'sync-failed-permission'
+  | 'sync-failed-error';
+
+export interface SaveResult {
+  status: SyncStatusState;
+  message: string;
+  timestamp: number;
+}
 
 /**
  * Load notes for current user (with real-time Firestore sync and offline fallback)
  */
 export function subscribeToNotes(
   uid: string, 
-  onNotesUpdate: (notes: Note[]) => void
+  onNotesUpdate: (notes: Note[]) => void,
+  onStatusChange?: (status: SaveResult) => void
 ): () => void {
   const localKey = `${LOCAL_STORAGE_KEY_PREFIX}${uid}`;
   const getCachedNotes = (): Note[] => {
@@ -130,10 +149,16 @@ export function subscribeToNotes(
     onNotesUpdate(cached);
   }
 
-  if (!isFirebaseConfigured || !db) {
+  // If in guest demo session or unconfigured, don't trigger permission-denied errors
+  if (!isFirebaseConfigured || !db || uid === 'guest-local-researcher') {
     if (cached.length === 0) {
       seedDemoNotes(uid).then(onNotesUpdate);
     }
+    onStatusChange?.({
+      status: 'saved-locally',
+      message: 'Operating in local-only storage',
+      timestamp: Date.now(),
+    });
     return () => {};
   }
 
@@ -166,22 +191,46 @@ export function subscribeToNotes(
         localStorage.setItem(localKey, JSON.stringify(liveNotes));
         onNotesUpdate(liveNotes);
       }
+      onStatusChange?.({
+        status: 'saved-cloud',
+        message: 'Synced with cloud',
+        timestamp: Date.now(),
+      });
     }, (err) => {
-      console.warn('[Firestore] Real-time listener offline fallback:', err.message);
+      console.warn('[Firestore] Real-time listener notice:', err.code, err.message);
+      const isPerm = err.code === 'permission-denied';
+      onStatusChange?.({
+        status: isPerm ? 'sync-failed-permission' : 'offline-sync-later',
+        message: isPerm ? 'Not synced: permission denied by Firestore rules' : 'Offline: will sync later',
+        timestamp: Date.now(),
+      });
       onNotesUpdate(getCachedNotes());
     });
 
     return unsubscribe;
   } catch (err) {
     console.warn('[Firestore] Init error, using offline store:', err);
+    onStatusChange?.({
+      status: 'saved-locally',
+      message: 'Using offline local cache',
+      timestamp: Date.now(),
+    });
     return () => {};
   }
 }
 
 /**
- * Persist a note to Firestore and local cache
+ * Persist a note to Firestore and local cache with real result status
  */
-export async function saveNote(uid: string, note: Note): Promise<void> {
+export async function saveNote(
+  uid: string, 
+  note: Note,
+  userOptions?: { 
+    privacyMode?: PrivacyMode;
+    isLocalOnlyFallback?: boolean; 
+    authError?: string | null 
+  }
+): Promise<SaveResult> {
   const localKey = `${LOCAL_STORAGE_KEY_PREFIX}${uid}`;
   try {
     const existing: Note[] = JSON.parse(localStorage.getItem(localKey) || '[]');
@@ -192,10 +241,38 @@ export async function saveNote(uid: string, note: Note): Promise<void> {
       existing.unshift(note);
     }
     localStorage.setItem(localKey, JSON.stringify(existing));
-  } catch {
-    // Ignore localStorage quota errors
+  } catch (e) {
+    console.warn('[LocalStorage] Save notice:', e);
   }
 
+  // 1. If in Local-Only mode, strictly bypass Cloud Firestore (zero network egress)
+  if (userOptions?.privacyMode === 'local-only') {
+    return {
+      status: 'saved-locally',
+      message: 'Saved locally only (Local-only mode: cloud sync disabled)',
+      timestamp: Date.now(),
+    };
+  }
+
+  // 2. If in local-only fallback or guest session, do not send over network
+  if (userOptions?.isLocalOnlyFallback || uid === 'guest-local-researcher') {
+    return {
+      status: 'saved-locally',
+      message: userOptions?.authError || 'Saved locally only',
+      timestamp: Date.now(),
+    };
+  }
+
+  // 3. If client is offline, record local save and queue status
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    return {
+      status: 'offline-sync-later',
+      message: 'Offline: saved locally, will sync when reconnected',
+      timestamp: Date.now(),
+    };
+  }
+
+  // 4. Attempt Cloud Firestore write and await server resolution
   if (isFirebaseConfigured && db) {
     try {
       const docRef = doc(db, 'users', uid, 'notes', note.id);
@@ -210,16 +287,78 @@ export async function saveNote(uid: string, note: Note): Promise<void> {
         updatedAt: serverTimestamp(),
         createdAt: note.createdAt,
       }, { merge: true });
-    } catch (err) {
-      console.info('[Firestore] Saved locally in offline persistent queue:', err);
+
+      return {
+        status: 'saved-cloud',
+        message: 'Saved to cloud',
+        timestamp: Date.now(),
+      };
+    } catch (err: unknown) {
+      const fbErr = err as { code?: string; message?: string };
+      console.warn('[Firestore] Cloud save error details:', fbErr);
+
+      if (fbErr.code === 'permission-denied') {
+        return {
+          status: 'sync-failed-permission',
+          message: 'Not synced: permission denied by Firestore rules',
+          timestamp: Date.now(),
+        };
+      }
+      if (fbErr.code === 'unauthenticated') {
+        return {
+          status: 'sync-failed-auth',
+          message: 'Not synced: sign-in failed or required',
+          timestamp: Date.now(),
+        };
+      }
+      if (fbErr.code === 'unavailable') {
+        return {
+          status: 'offline-sync-later',
+          message: 'Offline: will sync later',
+          timestamp: Date.now(),
+        };
+      }
+      return {
+        status: 'sync-failed-error',
+        message: `Not synced: ${fbErr.message || 'Write error'}`,
+        timestamp: Date.now(),
+      };
     }
+  }
+
+  return {
+    status: 'saved-locally',
+    message: 'Saved locally only',
+    timestamp: Date.now(),
+  };
+}
+
+/**
+ * Toggle Firestore network connection for true Local-Only zero-egress enforcement
+ */
+export async function setFirestoreNetworkState(mode: PrivacyMode): Promise<void> {
+  if (!isFirebaseConfigured || !db) return;
+  try {
+    if (mode === 'local-only') {
+      await disableNetwork(db);
+      console.info('[Firestore] Network disabled for Local-only mode (Zero network egress).');
+    } else {
+      await enableNetwork(db);
+      console.info('[Firestore] Network enabled for cloud sync.');
+    }
+  } catch (err) {
+    console.warn('[Firestore] Network toggle notice:', err);
   }
 }
 
 /**
  * Delete a note
  */
-export async function deleteNote(uid: string, noteId: string): Promise<void> {
+export async function deleteNote(
+  uid: string, 
+  noteId: string,
+  userOptions?: { privacyMode?: PrivacyMode }
+): Promise<void> {
   const localKey = `${LOCAL_STORAGE_KEY_PREFIX}${uid}`;
   try {
     const existing: Note[] = JSON.parse(localStorage.getItem(localKey) || '[]');
@@ -227,6 +366,10 @@ export async function deleteNote(uid: string, noteId: string): Promise<void> {
     localStorage.setItem(localKey, JSON.stringify(filtered));
   } catch {
     // Ignore
+  }
+
+  if (userOptions?.privacyMode === 'local-only' || uid === 'guest-local-researcher') {
+    return;
   }
 
   if (isFirebaseConfigured && db) {
@@ -241,7 +384,7 @@ export async function deleteNote(uid: string, noteId: string): Promise<void> {
 /**
  * Seed 3 realistic notes for immediate judge testing
  */
-export async function seedDemoNotes(uid: string): Promise<Note[]> {
+export async function seedDemoNotes(uid: string, privacyMode?: PrivacyMode): Promise<Note[]> {
   const seededNotes: Note[] = DEMO_NOTES.map((demo, idx) => ({
     ...demo,
     id: `demo-${idx + 1}-${Date.now()}`,
@@ -250,7 +393,7 @@ export async function seedDemoNotes(uid: string): Promise<Note[]> {
   }));
 
   for (const n of seededNotes) {
-    await saveNote(uid, n);
+    await saveNote(uid, n, { privacyMode });
   }
 
   return seededNotes;
@@ -261,12 +404,17 @@ export async function seedDemoNotes(uid: string): Promise<Note[]> {
  */
 export async function multiNoteSynthesize(
   notes: Note[],
-  onToken: (token: string, full: string) => void
+  onToken: (token: string, full: string) => void,
+  mode: PrivacyMode = 'auto'
 ): Promise<{ text: string; metadata: ExecutionMetadata }> {
+  if (mode === 'local-only' || mode === 'on-device-ai') {
+    throw new Error(`Multi-Note Deep Synthesis requires Cloud Gemini and is disabled in ${mode === 'local-only' ? 'Local-only' : 'On-device AI'} mode.`);
+  }
+
   const combinedContext = notes.map((n, i) => `=== SOURCE DOCUMENT ${i + 1}: ${n.title} ===\n${n.content}\n`).join('\n\n');
   
   return deepSynthesize(combinedContext, {
-    routingOverride: 'force-cloud',
+    privacyMode: mode,
     callbacks: {
       onToken,
     },

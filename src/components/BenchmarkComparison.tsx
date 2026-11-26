@@ -13,7 +13,7 @@ export const BenchmarkComparison: React.FC = () => {
   const benchmarks: BenchmarkRow[] = [
     {
       dimension: 'Time-to-First-Token (TTFT)',
-      onDevice: '< 180ms (DirectML)',
+      onDevice: 'Direct on-device (DirectML)',
       cloudGemini: '850ms – 1,200ms',
       legacyCloud: '1,800ms – 3,200ms',
       advantage: 'on-device',

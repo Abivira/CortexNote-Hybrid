@@ -66,7 +66,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-6 text-xs text-white/60 font-mono">
         <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.03] border border-white/10">
           <Zap className="w-3.5 h-3.5 text-emerald-400" />
-          <span>&lt; 180ms Edge Latency</span>
+          <span>Local Hardware Inference</span>
         </div>
 
         <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.03] border border-white/10">
@@ -81,7 +81,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
         <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.03] border border-white/10">
           <ShieldCheck className="w-3.5 h-3.5 text-indigo-400" />
-          <span>100% Offline Immunity</span>
+          <span>Offline Storage Supported</span>
         </div>
       </div>
 

@@ -6,13 +6,15 @@
 
 import { 
   executeHybridPrompt, 
+  type PrivacyMode,
   type RoutingOverride, 
   type StreamCallbacks, 
   type ExecutionMetadata 
 } from './hybridEngine';
 
 export interface ActionOptions {
-  routingOverride?: RoutingOverride;
+  privacyMode?: PrivacyMode;
+  routingOverride?: PrivacyMode | RoutingOverride;
   callbacks?: StreamCallbacks;
 }
 
@@ -34,7 +36,7 @@ export async function summarizeNote(
     prompt,
     systemInstruction,
     taskType: 'summary',
-    routingOverride: options?.routingOverride,
+    routingOverride: options?.privacyMode ?? options?.routingOverride,
     callbacks: options?.callbacks,
   });
 }
@@ -57,7 +59,7 @@ export async function extractActionItems(
     prompt,
     systemInstruction,
     taskType: 'actions',
-    routingOverride: options?.routingOverride,
+    routingOverride: options?.privacyMode ?? options?.routingOverride,
     callbacks: options?.callbacks,
   });
 }
@@ -80,7 +82,7 @@ export async function generateTags(
     prompt,
     systemInstruction,
     taskType: 'tags',
-    routingOverride: options?.routingOverride,
+    routingOverride: options?.privacyMode ?? options?.routingOverride,
     callbacks: options?.callbacks,
   });
 
@@ -115,7 +117,7 @@ export async function deepSynthesize(
     prompt,
     systemInstruction,
     taskType: 'synthesis',
-    routingOverride: options?.routingOverride,
+    routingOverride: options?.privacyMode ?? options?.routingOverride,
     callbacks: options?.callbacks,
   });
 }

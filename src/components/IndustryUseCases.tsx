@@ -57,7 +57,7 @@ export const IndustryUseCases: React.FC = () => {
       badge: 'Cost Optimized',
       title: 'Multi-Paper Deep Research Synthesis',
       problem: 'Researchers capture hundreds of daily micro-notes alongside massive research paper corpora, rapidly burning through costly cloud token limits.',
-      solution: 'Quick reading notes distill locally in <180ms. Multi-paper synthesis automatically engages Google Cloud Gemini 2.0 with 1M+ context via Firebase AI Logic.',
+      solution: 'Quick reading notes distill locally on client silicon. Multi-paper synthesis automatically engages Google Cloud Gemini 2.0 with 1M+ context via Firebase AI Logic.',
       statNumber: '72%',
       statLabel: 'Cloud Inference Cost Savings',
     },

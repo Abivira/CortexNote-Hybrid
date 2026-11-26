@@ -9,15 +9,19 @@
 
 ---
 
-## 💡 Executive Summary & Value Proposition
+## 💡 Executive Summary & Honest Privacy Architecture
 
 Modern researchers, clinicians, attorneys, and engineers capture sensitive thoughts, confidential meeting notes, and proprietary drafts daily. Sending every draft keystroke to cloud LLMs introduces network latency, burns expensive cloud tokens, and exposes private data to unnecessary transmission.
 
-**CortexNote Hybrid** resolves this with a tiered, dual-engine hybrid architecture:
-1. **On-Device First (Zero Latency & 100% Privacy):** Instant summaries, rapid action item extractions, and semantic tagging compute locally on client silicon via Chrome Built-in AI (Gemini Nano 4). Text never leaves the browser, and the app operates seamlessly offline.
-2. **Cloud Escalation & Multi-Note Synthesis:** When deep multi-document synthesis, cross-source reasoning, or long research corpora exceeding local memory thresholds are required, Firebase AI Logic transparently routes payloads to Cloud Gemini 2.0 with cryptographic Firebase App Check attestation.
-3. **Dynamic Cloud Governance:** Firebase Remote Config governs client routing thresholds (`maxLocalCharLimit`, `preferOnDevice`, `cloudFallbackModel`) in real time, eliminating the need to push client code updates to rebalance inference workloads.
-4. **Offline Durability:** Cloud Firestore with IndexedDB persistent local cache (`persistentLocalCache` + `persistentMultipleTabManager`) ensures notes and AI-derived action items survive offline blackouts and sync smoothly upon reconnection.
+**CortexNote Hybrid** separates three distinct dimensions truthfully:
+1. **Where AI Inference Runs:** Client silicon via Chrome Built-in AI (Gemini Nano) or Google Cloud Gemini 2.0 via Firebase AI Logic.
+2. **Where Notes Are Stored:** Browser local storage (`localStorage`/IndexedDB) or Cloud Firestore under authenticated user security rules.
+3. **Network Egress Boundaries:** Governed strictly by user-chosen Privacy Modes.
+
+### Three Explicit Privacy Modes:
+* **Local only:** True zero-egress mode. Firestore network is disabled (`disableNetwork`), writes persist strictly to browser local storage (bypassing Firestore cloud queues), and cloud AI calls are blocked. Only on-device Gemini Nano is permitted. Note data never leaves the client browser.
+* **On-device AI:** Inference runs strictly on local silicon (Gemini Nano). Never calls cloud AI. Note content synchronizes to Cloud Firestore under user authentication rules.
+* **Auto (On-Device First, Cloud Fallback):** Short notes distill on-device. When cloud inference is required (character limit exceeded, multi-note synthesis, or local model unavailable), a **Pre-Send Confirmation Notice** informs the user before any note text leaves the device.
 
 ---
 
@@ -30,68 +34,66 @@ Modern researchers, clinicians, attorneys, and engineers capture sensitive thoug
                                       |
                                       v
                     +------------------------------------+
-                    |    Firebase Remote Config Rules    |
-                    | (maxLocalCharLimit: 2000, dynamic) |
+                    |    Privacy Mode & Routing Engine   |
+                    | (Local-only | On-device AI | Auto) |
                     +-----------------+------------------+
                                       |
                +----------------------+----------------------+
                |                                             |
-   (Length <= 2000c OR Offline)                 (Length > 2000c OR Multi-Note)
+   (Local Model Available)                      (Cloud Inference Required)
                |                                             |
                v                                             v
 +-------------------------------+             +-------------------------------+
 |      ON-DEVICE SILICON        |             |        CLOUD INFERENCE        |
 |  Gemini Nano via Web Platform |             |    Gemini 2.0 via AI Logic    |
-|   - Zero cloud token cost     |             |   - 1M+ context window        |
-|   - < 180ms TTFT (DirectML)   |             |   - Firebase App Check auth   |
-|   - 100% offline & private    |             |   - Multi-doc deep synthesis  |
+|   - Zero cloud token cost     |             |   - High-context reasoning    |
+|   - Real measured TTFT        |             |   - Pre-send user notice      |
+|   - Fully offline capable     |             |   - Firebase App Check auth   |
 +---------------+---------------+             +---------------+---------------+
                 |                                             |
                 +----------------------+----------------------+
                                        |
                                        v
                     +------------------------------------+
-                    |   Cloud Firestore Offline Cache    |
-                    |   (IndexedDB Multi-Tab Sync)       |
+                    | Storage (Local Only OR Firestore)  |
+                    |   - Local only: 0 network egress   |
+                    |   - Cloud: Per-user rules          |
                     +------------------------------------+
 ```
 
 ---
 
-## 📊 Empirical Performance Benchmarks
+## 📊 Performance & Privacy Profile
 
-| Architectural Dimension | On-Device Silicon (Gemini Nano 4) | Cloud Inference (Gemini 2.0) | Legacy Cloud-Only Apps | Advantage |
-| :--- | :--- | :--- | :--- | :--- |
-| **Time-to-First-Token (TTFT)** | **< 180ms (DirectML)** | 850ms – 1,200ms | 1,800ms – 3,200ms | **On-Device** |
-| **Token Cost (Per 1k Drafts)** | **$0.00 (Zero billing)** | $0.15 (Optimized) | $1.40 (High) | **On-Device** |
-| **Network Bandwidth Used** | **0 KB (Zero packets)** | 12 KB – 45 KB | 80 KB – 250 KB | **On-Device** |
-| **Offline Availability** | **100% Operational** | Offline Queue Sync | 0% (Fatal Error) | **On-Device** |
-| **Data Privacy Boundary** | **Client Silicon / RAM Only** | App Check Attested | Public WAN Ingress | **On-Device** |
-| **Maximum Context Length** | 2,000 characters | **1,000,000+ tokens** | 32,000 tokens | **Cloud** |
-| **Multi-Document Reasoning** | Single Note Micro-Tasks | **Cross-Source Synthesis** | Manual Stitching | **Cloud** |
-
----
-
-## 🎯 Real-World Industry & Clinical Use Cases
-
-- **Healthcare & Clinical Intake (HIPAA/PHI Protected):** Physicians capture patient vitals, diagnosis bullet points, and medication plans. All micro-notes run on client silicon; raw health identifiers never traverse external networks.
-- **Legal & Executive M&A (Zero Token Leakage):** Counsel summarize confidential merger term sheets and sensitive clauses with guaranteed zero cloud prompt logging.
-- **Aviation & Field Engineering (Air-Gapped Ready):** Inspection crews process structural logs at 35,000 feet in airplane mode with full local AI capabilities and zero connectivity.
-- **Academic & Deep Research (Cost-Optimized):** Daily reading notes summarize locally in <180ms, while multi-paper corpora escalate to Cloud Gemini for deep comparative synthesis.
+| Dimension | Local-Only Mode | On-Device AI Mode | Auto Hybrid Mode |
+| :--- | :--- | :--- | :--- |
+| **Inference Location** | Client Silicon (Gemini Nano) | Client Silicon (Gemini Nano) | Nano First, Cloud Fallback |
+| **Storage Location** | Browser Local Storage Only | Cloud Firestore + Offline Cache | Cloud Firestore + Offline Cache |
+| **Network Egress** | **0 KB (Verified Zero Egress)** | Note Sync Only | Note Sync + Cloud AI on Notice |
+| **Offline Inference** | Available if Nano loaded | Available if Nano loaded | Local only while offline |
+| **Pre-Send Notice** | N/A (Cloud Blocked) | N/A (Cloud Blocked) | Required before cloud call |
+| **Latency Tracking** | Measured via `performance.now()` | Measured via `performance.now()` | Measured via `performance.now()` |
 
 ---
 
-## 🛠️ Tech Stack & Ecosystem Integration
+## 🎯 Verified Use Cases
 
-- **Frontend & UI:** React 19, TypeScript, Vite, Tailwind CSS v4, Framer-inspired Obsidian aesthetic (`#030014`, radial glow, hairline borders, custom typography).
+- **Confidential Notes (Local-Only Mode):** In verified Local-only mode, patient vitals, diagnosis memos, and confidential M&A deal notes run strictly on client silicon with zero network packets emitted.
+- **Offline Field Operations:** Note capture, editing, and on-device summarization work with zero internet connectivity.
+- **Deep Multi-Note Synthesis:** Cross-document reasoning across multiple selected research papers escalates transparently to Google Cloud Gemini with pre-send notice.
+
+---
+
+## 🛠️ Tech Stack & Security
+
+- **Frontend & UI:** React 19, TypeScript, Vite, Tailwind CSS v4. Flat, high-contrast accessible design with safe Markdown rendering (`marked` + `DOMPurify`).
 - **Firebase SDK (v13.4.0):**
-  - `firebase/ai`: Hybrid inference backend with `InferenceMode` and `InferenceSource` routing.
-  - `firebase/firestore`: Offline persistence with `persistentLocalCache` and `persistentMultipleTabManager`.
-  - `firebase/auth`: Frictionless anonymous guest sign-in on first visit with 1-click Google account linking.
-  - `firebase/remote-config`: Real-time server-driven inference thresholds (`maxLocalCharLimit`, `preferOnDevice`, `cloudFallbackModel`).
-  - `firebase/app-check`: Cryptographic attestation (`ReCaptchaV3Provider` / Debug tokens) guarding Cloud Gemini APIs.
-- **On-Device AI:** Chrome Built-in AI Prompt API (`window.ai.languageModel` / Gemini Nano 4 via DirectML & WebGPU).
-- **Progressive Web App:** `vite-plugin-pwa`, `manifest.webmanifest`, service worker caching for full offline standalone installation.
+  - `firebase/ai`: Hybrid inference backend with `InferenceMode` and `InferenceSource` tracking.
+  - `firebase/firestore`: Firestore with persistent local cache and per-user security rules (`users/{uid}/notes/{id}`).
+  - `firebase/auth`: Frictionless anonymous guest sign-in with fallback to local-only storage on auth error, plus Google account linking.
+  - `firebase/remote-config`: Server-driven character thresholds (`maxLocalCharLimit`).
+  - `firebase/app-check`: reCAPTCHA v3 provider in production; debug tokens strictly restricted to localhost dev builds.
+- **On-Device AI:** Chrome Built-in AI Prompt API (`window.ai.languageModel` / Gemini Nano 4 via DirectML/WebGPU).
 
 ---
 
@@ -99,8 +101,8 @@ Modern researchers, clinicians, attorneys, and engineers capture sensitive thoug
 
 ### 1. Prerequisites
 - Node.js 18+ (tested on Node 20 / 22)
-- Google Chrome with built-in AI enabled (or Chrome Dev/Canary) for hardware Gemini Nano execution
-- A Firebase project with Firebase AI Logic and App Check enabled
+- Google Chrome with Built-in AI enabled (`chrome://flags/#prompt-api-for-gemini-nano`)
+- A Firebase project with Firebase AI Logic and Firestore enabled
 
 ### 2. Installation
 ```bash
@@ -122,7 +124,6 @@ VITE_FIREBASE_PROJECT_ID=your_project_id
 VITE_FIREBASE_STORAGE_BUCKET=your_project.appspot.com
 VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
 VITE_FIREBASE_APP_ID=your_app_id
-VITE_FIREBASE_APPCHECK_DEBUG_TOKEN=true
 ```
 
 ### 4. Run Locally
@@ -131,19 +132,17 @@ npm run dev
 ```
 Open `http://localhost:5173/` in Google Chrome.
 
-### 5. Production Build & Firebase Hosting
+### 5. Production Build
 ```bash
 npm run build
-firebase deploy --only hosting,firestore:rules
 ```
 
 ---
 
-## 🔗 Live Application & Demo Links
+## 🔗 Live Application & Links
 
 - **Live Hosted Application:** [https://cortexnote-hybrid.web.app](https://cortexnote-hybrid.web.app)
 - **Firebase Project Console:** [https://console.firebase.google.com/project/cortexnote-hybrid/overview](https://console.firebase.google.com/project/cortexnote-hybrid/overview)
-- **Walkthrough Video:** [3-Minute YouTube Walkthrough]
 - **License:** Apache License 2.0 (Open Source)
 
 ---

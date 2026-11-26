@@ -46,25 +46,46 @@ export const isFirebaseConfigured = Boolean(
 // 2. Initialize Firebase App
 export const app: FirebaseApp = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
-// 3. Configure App Check with Debug Token support for judging & development
+// 3. Configure App Check with strict environment guarding
 let appCheckInstance: AppCheck | null = null;
 if (typeof window !== 'undefined') {
-  const debugTokenEnv = import.meta.env.VITE_FIREBASE_APPCHECK_DEBUG_TOKEN;
-  if (debugTokenEnv) {
-    // If set to 'true', Firebase SDK will generate a debug token in console.
-    // If set to a specific UUID, it will use that fixed debug token.
-    (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN: boolean | string }).FIREBASE_APPCHECK_DEBUG_TOKEN = 
-      debugTokenEnv === 'true' ? true : debugTokenEnv;
+  const isLocalDev =
+    import.meta.env.DEV &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+  // Guard debug token: ONLY allowed in local development on localhost/127.0.0.1
+  if (isLocalDev) {
+    const debugTokenEnv = import.meta.env.VITE_FIREBASE_APPCHECK_DEBUG_TOKEN;
+    if (debugTokenEnv) {
+      (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN: boolean | string }).FIREBASE_APPCHECK_DEBUG_TOKEN =
+        debugTokenEnv === 'true' ? true : debugTokenEnv;
+    }
   }
 
-  const siteKey = import.meta.env.VITE_FIREBASE_RECAPTCHA_SITE_KEY || '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI'; // Test key fallback
-  try {
-    appCheckInstance = initializeAppCheck(app, {
-      provider: new ReCaptchaV3Provider(siteKey),
-      isTokenAutoRefreshEnabled: true,
-    });
-  } catch (error) {
-    console.warn('[Firebase AppCheck] Initialized in development/fallback mode:', error);
+  const siteKey = import.meta.env.VITE_FIREBASE_RECAPTCHA_SITE_KEY;
+  if (siteKey && siteKey.trim() !== '') {
+    try {
+      appCheckInstance = initializeAppCheck(app, {
+        provider: new ReCaptchaV3Provider(siteKey.trim()),
+        isTokenAutoRefreshEnabled: true,
+      });
+    } catch (error) {
+      console.warn('[Firebase AppCheck] Initialization failed:', error);
+    }
+  } else if (isLocalDev && (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean | string }).FIREBASE_APPCHECK_DEBUG_TOKEN) {
+    // In local dev with debug token, initialize AppCheck with debug exchange provider
+    try {
+      appCheckInstance = initializeAppCheck(app, {
+        provider: new ReCaptchaV3Provider('localhost-dev-key'),
+        isTokenAutoRefreshEnabled: true,
+      });
+    } catch (error) {
+      console.warn('[Firebase AppCheck] Local dev provider initialization notice:', error);
+    }
+  } else {
+    // In production without a configured VITE_FIREBASE_RECAPTCHA_SITE_KEY, do not initialize App Check
+    // This prevents 403 Forbidden errors from unregistered debug tokens or invalid dummy keys
+    console.info('[Firebase AppCheck] App Check is inactive (no VITE_FIREBASE_RECAPTCHA_SITE_KEY configured).');
   }
 }
 export const appCheck = appCheckInstance;

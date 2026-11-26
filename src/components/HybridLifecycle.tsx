@@ -55,7 +55,7 @@ const route = (isEligible || !navigator.onLine)
       description:
         'Micro-notes, rapid standups, and sensitive summaries execute directly on user silicon using Chrome Built-in AI (Gemini Nano 4). Prompts never traverse the network, guaranteeing zero data leakage and instantaneous TTFT.',
       specs: [
-        { label: 'Time-To-First-Token', value: '< 180ms' },
+        { label: 'Execution', value: 'On-Device Silicon' },
         { label: 'Cloud Egress', value: '0 Bytes (Zero Packets)' },
         { label: 'Token Cost', value: '$0.00 (Zero billing)' },
         { label: 'Hardware Engine', value: 'DirectML / WebGPU' },

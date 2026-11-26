@@ -1,9 +1,8 @@
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
 @import "tailwindcss";
 
 @layer base {
   :root {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-family: system-ui, -apple-system, 'Inter', BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     color-scheme: dark;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -12,10 +11,12 @@
   body {
     margin: 0;
     min-height: 100vh;
-    background-color: #030014;
-    color: #ffffff;
+    background-color: #0c0d12;
+    color: #f4f4f5;
     overflow-x: hidden;
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-family: system-ui, -apple-system, 'Inter', BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
   }
 
   input, textarea, button, select {
@@ -23,57 +24,145 @@
   }
 }
 
-.font-serif,
-.font-exchange {
-  font-family: 'Instrument Serif', 'Playfair Display', Georgia, Cambria, serif;
+/* Calm, Flat Button and Surface Utilities */
+.btn-primary {
+  background-color: #2563eb;
+  color: #ffffff;
+  border: 1px solid #3b82f6;
+  font-weight: 500;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-/* Framer AI Startup Kit Aesthetic Utilities */
-.framer-radial-glow {
-  background: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(140, 69, 255, 0.22), rgba(255, 255, 255, 0));
+.btn-primary:hover {
+  background-color: #1d4ed8;
+  border-color: #2563eb;
 }
 
-.framer-purple-card {
-  background: linear-gradient(180deg, rgba(34, 18, 59, 0.5) 0%, rgba(10, 6, 20, 0.7) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.12), 0 20px 40px -15px rgba(0, 0, 0, 0.7);
+.btn-secondary {
+  background-color: #181920;
+  color: #e4e4e7;
+  border: 1px solid #27272a;
+  font-weight: 500;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.framer-glass-panel {
-  background: rgba(10, 8, 20, 0.75);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+.btn-secondary:hover {
+  background-color: #22232b;
+  border-color: #3f3f46;
 }
 
+/* Legacy alias mappings so existing classes render cleanly and flat */
 .framer-btn-primary {
-  background: linear-gradient(180deg, #9b5cf6 0%, #8c45ff 100%);
-  box-shadow: inset 0 1px 1px 0 rgba(255, 255, 255, 0.45), 0 0 25px rgba(140, 69, 255, 0.4);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  background-color: #2563eb;
+  color: #ffffff;
+  border: 1px solid #3b82f6;
+  font-weight: 500;
+  transition: background-color 0.15s ease;
 }
 
 .framer-btn-primary:hover {
-  background: linear-gradient(180deg, #a770ff 0%, #9554ff 100%);
-  box-shadow: inset 0 1px 1px 0 rgba(255, 255, 255, 0.6), 0 0 35px rgba(140, 69, 255, 0.6);
-  transform: translateY(-1px);
+  background-color: #1d4ed8;
 }
 
 .framer-btn-secondary {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
-  transition: all 0.2s ease;
+  background-color: #181920;
+  color: #e4e4e7;
+  border: 1px solid #27272a;
+  font-weight: 500;
+  transition: background-color 0.15s ease;
 }
 
 .framer-btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.2);
+  background-color: #22232b;
+  border-color: #3f3f46;
 }
 
-/* Background grid pattern */
-.framer-grid-pattern {
-  background-size: 40px 40px;
-  background-image: 
-    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+/* Markdown Rendered Prose Styling */
+.markdown-prose {
+  color: #d4d4d8;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.markdown-prose h1,
+.markdown-prose h2,
+.markdown-prose h3,
+.markdown-prose h4 {
+  color: #fafafa;
+  font-weight: 600;
+  margin-top: 1rem;
+  margin-bottom: 0.5rem;
+  line-height: 1.3;
+}
+
+.markdown-prose h1 { font-size: 1.15rem; }
+.markdown-prose h2 { font-size: 1.05rem; }
+.markdown-prose h3 { font-size: 0.95rem; }
+
+.markdown-prose p {
+  margin-bottom: 0.75rem;
+}
+
+.markdown-prose ul {
+  list-style-type: disc;
+  padding-left: 1.25rem;
+  margin-bottom: 0.75rem;
+}
+
+.markdown-prose ol {
+  list-style-type: decimal;
+  padding-left: 1.25rem;
+  margin-bottom: 0.75rem;
+}
+
+.markdown-prose li {
+  margin-bottom: 0.25rem;
+}
+
+.markdown-prose strong {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.markdown-prose em {
+  font-style: italic;
+  color: #e4e4e7;
+}
+
+.markdown-prose blockquote {
+  border-left: 3px solid #3b82f6;
+  padding-left: 0.75rem;
+  color: #a1a1aa;
+  font-style: italic;
+  margin: 0.75rem 0;
+}
+
+.markdown-prose code {
+  background-color: #1f2028;
+  color: #93c5fd;
+  padding: 0.15rem 0.35rem;
+  border-radius: 4px;
+  font-size: 0.825rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.markdown-prose pre {
+  background-color: #14151b;
+  border: 1px solid #27272a;
+  border-radius: 6px;
+  padding: 0.75rem;
+  overflow-x: auto;
+  margin: 0.75rem 0;
+}
+
+.markdown-prose pre code {
+  background: transparent;
+  padding: 0;
+  color: #e4e4e7;
+}
+
+.markdown-prose hr {
+  border: 0;
+  border-top: 1px solid #27272a;
+  margin: 1rem 0;
 }
