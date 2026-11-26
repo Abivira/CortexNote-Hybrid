@@ -261,7 +261,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
       status: privacyMode === 'local-only' || user.isLocalOnlyFallback ? 'saved-locally' : 'saved-cloud',
       message: privacyMode === 'local-only' 
         ? 'Demo notes loaded into local storage'
-        : (user.isLocalOnlyFallback ? 'Demo notes loaded locally (Auth failed)' : 'Demo notes synced to Cloud Firestore'),
+        : (user.isLocalOnlyFallback ? 'Demo notes loaded locally' : 'Demo notes synced to Cloud Firestore'),
       timestamp: Date.now(),
     });
   };
@@ -491,46 +491,53 @@ export const Workspace: React.FC<WorkspaceProps> = ({
 
   const charCount = activeNote?.content.length || 0;
   const isOverThreshold = charCount > config.maxLocalCharLimit;
+  const progressPercent = Math.min(100, Math.round((charCount / config.maxLocalCharLimit) * 100));
 
-  // Active text to display in right panel
   const currentSummaryText = activeNote?.summary || '';
   const currentSynthesisText = multiSynthesisOutput || activeNote?.deepSynthesis || '';
 
   return (
-    <div className="min-h-screen bg-[#0c0d12] text-[#f4f4f5] flex flex-col font-sans">
+    <div className="min-h-screen bg-[#030014] text-white flex flex-col font-sans relative overflow-x-hidden">
       
-      {/* 1. SLIM TOP HEADER */}
-      <header className="h-14 border-b border-[#27272a] bg-[#12131a] px-3 sm:px-6 flex items-center justify-between gap-2 shrink-0 z-20">
+      {/* Background Multi-Stage Violet & Magenta Ambient Glow */}
+      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[1100px] h-[550px] bg-gradient-to-tr from-[#8C45FF]/20 via-[#D438FF]/15 to-[#371866]/25 rounded-full blur-[140px] pointer-events-none z-0" />
+
+      {/* 1. SLIM TOP HEADER (Framer AI Obsidian Glass Styling) */}
+      <header className="relative z-20 h-14 border-b border-white/10 bg-[#08080C]/80 backdrop-blur-2xl px-3 sm:px-6 flex items-center justify-between gap-3 shrink-0 shadow-[0_4px_25px_rgba(0,0,0,0.5)]">
         
-        {/* Left: Brand & Local AI Indicator */}
+        {/* Left: Brand Squircle & Nano Badge */}
         <div className="flex items-center gap-3 shrink-0">
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-blue-500 shrink-0" />
-            <h1 className="font-semibold text-base tracking-tight text-white">
-              CortexNote
-            </h1>
+          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#8C45FF] to-[#D438FF] flex items-center justify-center text-white shadow-[0_0_15px_rgba(140,69,255,0.4)]">
+            <Sparkles className="w-4 h-4" />
           </div>
-          <span 
-            className={`hidden md:inline-flex items-center gap-1.5 text-xs px-2 py-0.5 rounded border ${
-              nanoCaps.available 
-                ? 'bg-emerald-950/40 text-emerald-400 border-emerald-800/40' 
-                : 'bg-zinc-800/40 text-zinc-400 border-zinc-700/40'
-            }`}
-            title={nanoCaps.details}
-          >
-            {nanoCaps.available ? '● Gemini Nano Ready' : '○ Nano Offline'}
-          </span>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="font-bold text-sm tracking-tight text-white font-exchange">
+                CortexNote
+              </span>
+              <span 
+                className={`hidden md:inline-flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded-full border ${
+                  nanoCaps.available 
+                    ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' 
+                    : 'bg-white/[0.04] text-white/50 border-white/10'
+                }`}
+                title={nanoCaps.details}
+              >
+                {nanoCaps.available ? '● Gemini Nano Ready' : '○ Nano Offline'}
+              </span>
+            </div>
+          </div>
         </div>
 
-        {/* Center: 3 Privacy Modes Selector */}
-        <div className="flex items-center bg-[#181922] p-0.5 rounded-lg border border-[#27272a] text-xs">
+        {/* Center: 3 Privacy Modes Selector (Glowing Obsidian Capsule) */}
+        <div className="flex items-center bg-black/60 p-0.5 rounded-full border border-white/10 text-xs shadow-inner">
           <button
             type="button"
             onClick={() => handleModeChange('local-only')}
-            className={`px-2.5 py-1 rounded font-medium transition cursor-pointer text-xs ${
+            className={`px-3 py-1 rounded-full font-medium transition cursor-pointer text-xs ${
               privacyMode === 'local-only'
-                ? 'bg-blue-600 text-white'
-                : 'text-zinc-400 hover:text-zinc-200'
+                ? 'bg-gradient-to-r from-emerald-600 to-teal-500 text-white shadow-[0_0_12px_rgba(16,185,129,0.4)]'
+                : 'text-white/50 hover:text-white'
             }`}
             title="Zero network egress: Cloud sync and Cloud AI disabled"
           >
@@ -539,10 +546,10 @@ export const Workspace: React.FC<WorkspaceProps> = ({
           <button
             type="button"
             onClick={() => handleModeChange('on-device-ai')}
-            className={`px-2.5 py-1 rounded font-medium transition cursor-pointer text-xs ${
+            className={`px-3 py-1 rounded-full font-medium transition cursor-pointer text-xs ${
               privacyMode === 'on-device-ai'
-                ? 'bg-blue-600 text-white'
-                : 'text-zinc-400 hover:text-zinc-200'
+                ? 'bg-gradient-to-r from-[#8C45FF] to-[#D438FF] text-white shadow-[0_0_15px_rgba(140,69,255,0.4)]'
+                : 'text-white/50 hover:text-white'
             }`}
             title="Gemini Nano on-device AI only; notes sync to Cloud Firestore"
           >
@@ -551,10 +558,10 @@ export const Workspace: React.FC<WorkspaceProps> = ({
           <button
             type="button"
             onClick={() => handleModeChange('auto')}
-            className={`px-2.5 py-1 rounded font-medium transition cursor-pointer text-xs ${
+            className={`px-3 py-1 rounded-full font-medium transition cursor-pointer text-xs ${
               privacyMode === 'auto'
-                ? 'bg-blue-600 text-white'
-                : 'text-zinc-400 hover:text-zinc-200'
+                ? 'bg-gradient-to-r from-[#8C45FF] to-[#D438FF] text-white shadow-[0_0_15px_rgba(140,69,255,0.4)]'
+                : 'text-white/50 hover:text-white'
             }`}
             title="On-device first; prompts for cloud confirmation when required"
           >
@@ -566,7 +573,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
         <div className="flex items-center gap-3 shrink-0 text-xs">
           
           {/* Real Save/Sync State Badge */}
-          <div className="hidden sm:flex items-center gap-1.5 font-mono text-xs" title={saveResult.message}>
+          <div className="hidden sm:flex items-center gap-1.5 font-mono text-[11px]" title={saveResult.message}>
             {saveResult.status === 'saving' && (
               <span className="inline-flex items-center gap-1.5 text-amber-300">
                 <Clock className="w-3.5 h-3.5 animate-spin" />
@@ -610,7 +617,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
               </span>
             )}
             {saveResult.status === 'idle' && (
-              <span className="inline-flex items-center gap-1.5 text-zinc-400">
+              <span className="inline-flex items-center gap-1.5 text-white/50">
                 <Check className="w-3.5 h-3.5" />
                 <span>Ready</span>
               </span>
@@ -623,23 +630,23 @@ export const Workspace: React.FC<WorkspaceProps> = ({
               <button
                 type="button"
                 onClick={onGoogleSignIn}
-                className="btn-secondary px-2.5 py-1 rounded text-xs flex items-center gap-1.5 cursor-pointer"
+                className="framer-btn-secondary px-3 py-1 rounded-full text-xs flex items-center gap-1.5 cursor-pointer text-white/80 hover:text-white"
                 title="Sign in with Google"
               >
-                <LogIn className="w-3.5 h-3.5 text-blue-400" />
+                <LogIn className="w-3.5 h-3.5 text-[#D438FF]" />
                 <span className="hidden md:inline">Sign In</span>
               </button>
             )
           ) : (
             <div className="flex items-center gap-2">
-              <span className="text-zinc-300 font-medium truncate max-w-[100px] text-xs">
+              <span className="text-white/80 font-medium truncate max-w-[100px] text-xs">
                 {user.displayName || user.email || 'User'}
               </span>
               {onSignOut && (
                 <button
                   type="button"
                   onClick={onSignOut}
-                  className="text-zinc-400 hover:text-zinc-200 p-1"
+                  className="text-white/40 hover:text-white p-1"
                   title="Sign out"
                 >
                   <LogOut className="w-3.5 h-3.5" />
@@ -652,10 +659,10 @@ export const Workspace: React.FC<WorkspaceProps> = ({
           <button
             type="button"
             onClick={onOpenRemoteConfig}
-            className="text-zinc-400 hover:text-zinc-200 p-1.5 rounded hover:bg-zinc-800/40 transition cursor-pointer"
+            className="framer-btn-secondary p-1.5 rounded-full text-white/70 hover:text-white transition cursor-pointer"
             title="Remote Config Limits"
           >
-            <Sliders className="w-4 h-4 text-zinc-400" />
+            <Sliders className="w-3.5 h-3.5 text-cyan-400" />
           </button>
 
           {/* Diagnostics trigger */}
@@ -663,10 +670,10 @@ export const Workspace: React.FC<WorkspaceProps> = ({
             <button
               type="button"
               onClick={onOpenDiagnostics}
-              className="text-zinc-400 hover:text-zinc-200 p-1.5 rounded hover:bg-zinc-800/40 transition cursor-pointer"
+              className="framer-btn-secondary p-1.5 rounded-full text-white/70 hover:text-white transition cursor-pointer"
               title="Hardware & Nano Diagnostics"
             >
-              <Activity className="w-4 h-4 text-zinc-400" />
+              <Activity className="w-3.5 h-3.5 text-purple-400" />
             </button>
           )}
 
@@ -675,7 +682,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
 
       {/* 2. AUTH / PRIVACY STATE BANNER */}
       {user.authError && (
-        <div className="px-4 py-2 bg-amber-950/40 border-b border-amber-800/30 text-amber-300 text-xs flex items-center justify-between">
+        <div className="relative z-10 px-4 py-2 bg-amber-950/40 border-b border-amber-500/20 text-amber-300 text-xs flex items-center justify-between">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0 text-amber-400" />
             <span>{user.authError}</span>
@@ -685,19 +692,19 @@ export const Workspace: React.FC<WorkspaceProps> = ({
       )}
 
       {privacyMode === 'local-only' && (
-        <div className="px-4 py-1.5 bg-emerald-950/30 border-b border-emerald-800/30 text-emerald-400 text-xs flex items-center gap-2">
+        <div className="relative z-10 px-4 py-1.5 bg-emerald-950/40 border-b border-emerald-500/20 text-emerald-400 text-xs flex items-center gap-2 font-mono">
           <Shield className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
           <span>Local-only mode: Zero network egress. Cloud sync and Cloud inference are completely disabled.</span>
         </div>
       )}
 
       {/* MOBILE TAB SWITCHER (< 768px) */}
-      <div className="md:hidden flex items-center border-b border-[#27272a] bg-[#12131a] text-xs">
+      <div className="relative z-10 md:hidden flex items-center border-b border-white/10 bg-black/60 text-xs">
         <button
           type="button"
           onClick={() => setMobileTab('library')}
           className={`flex-1 py-2.5 text-center font-medium border-b-2 transition ${
-            mobileTab === 'library' ? 'border-blue-500 text-white' : 'border-transparent text-zinc-400'
+            mobileTab === 'library' ? 'border-[#8C45FF] text-white' : 'border-transparent text-white/40'
           }`}
         >
           Notes ({notes.length})
@@ -706,7 +713,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
           type="button"
           onClick={() => setMobileTab('editor')}
           className={`flex-1 py-2.5 text-center font-medium border-b-2 transition ${
-            mobileTab === 'editor' ? 'border-blue-500 text-white' : 'border-transparent text-zinc-400'
+            mobileTab === 'editor' ? 'border-[#8C45FF] text-white' : 'border-transparent text-white/40'
           }`}
         >
           Editor
@@ -715,28 +722,28 @@ export const Workspace: React.FC<WorkspaceProps> = ({
           type="button"
           onClick={() => setMobileTab('insights')}
           className={`flex-1 py-2.5 text-center font-medium border-b-2 transition ${
-            mobileTab === 'insights' ? 'border-blue-500 text-white' : 'border-transparent text-zinc-400'
+            mobileTab === 'insights' ? 'border-[#8C45FF] text-white' : 'border-transparent text-white/40'
           }`}
         >
           AI Insights
         </button>
       </div>
 
-      {/* 3. THREE-PANE BODY WORKSPACE */}
-      <div className="flex-1 grid grid-cols-1 md:grid-cols-12 min-h-0 overflow-hidden">
+      {/* 3. THREE-PANE BODY WORKSPACE (Glassmorphic Obsidian Panes) */}
+      <div className="relative z-10 flex-1 grid grid-cols-1 md:grid-cols-12 min-h-0 overflow-hidden">
         
         {/* PANE 1: NOTE LIBRARY (Left, 3 Cols) */}
-        <aside className={`${mobileTab === 'library' ? 'flex' : 'hidden'} md:flex md:col-span-3 border-r border-[#27272a] bg-[#0f1015] p-3 sm:p-4 flex-col gap-3 overflow-y-auto`}>
+        <aside className={`${mobileTab === 'library' ? 'flex' : 'hidden'} md:flex md:col-span-3 border-r border-white/10 bg-black/35 backdrop-blur-md p-3 sm:p-4 flex-col gap-3 overflow-y-auto`}>
           
           {/* Header & New Note */}
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400 font-mono">
+            <span className="text-xs font-semibold uppercase tracking-wider text-white/50 font-mono">
               Notes ({notes.length})
             </span>
             <button
               type="button"
               onClick={handleCreateNewNote}
-              className="btn-primary p-1.5 rounded text-white transition cursor-pointer"
+              className="framer-btn-primary p-1.5 rounded-lg text-white transition cursor-pointer"
               title="Create new note"
             >
               <Plus className="w-4 h-4" />
@@ -745,13 +752,13 @@ export const Workspace: React.FC<WorkspaceProps> = ({
 
           {/* Search Box */}
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-white/40 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search notes or tags..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 rounded bg-[#16171f] border border-[#27272a] text-xs text-zinc-200 placeholder:text-zinc-500 outline-none focus:border-blue-500"
+              className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-white/[0.03] border border-white/10 text-xs text-white placeholder:text-white/30 outline-none focus:border-[#8C45FF]"
             />
           </div>
 
@@ -761,8 +768,8 @@ export const Workspace: React.FC<WorkspaceProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedTag(null)}
-                className={`px-2 py-0.5 rounded text-xs transition cursor-pointer ${
-                  !selectedTag ? 'bg-zinc-700 text-white font-medium' : 'bg-zinc-800/60 text-zinc-400 hover:text-white'
+                className={`px-2 py-0.5 rounded-full text-xs transition cursor-pointer ${
+                  !selectedTag ? 'bg-white/20 text-white font-medium' : 'bg-white/[0.04] text-white/50 hover:text-white'
                 }`}
               >
                 All
@@ -772,8 +779,8 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                   key={tag}
                   type="button"
                   onClick={() => setSelectedTag(selectedTag === tag ? null : tag)}
-                  className={`px-2 py-0.5 rounded text-xs transition cursor-pointer shrink-0 ${
-                    selectedTag === tag ? 'bg-blue-600 text-white font-medium' : 'bg-zinc-800/60 text-zinc-400 hover:text-white'
+                  className={`px-2 py-0.5 rounded-full text-xs transition cursor-pointer shrink-0 ${
+                    selectedTag === tag ? 'bg-[#8C45FF] text-white font-medium' : 'bg-white/[0.04] text-white/50 hover:text-white'
                   }`}
                 >
                   {tag}
@@ -785,8 +792,8 @@ export const Workspace: React.FC<WorkspaceProps> = ({
           {/* Notes List */}
           <div className="flex-1 overflow-y-auto flex flex-col gap-1.5 pr-0.5">
             {filteredNotes.length === 0 ? (
-              <div className="py-12 text-center text-zinc-500 text-xs flex flex-col items-center gap-2">
-                <FileText className="w-8 h-8 opacity-40" />
+              <div className="py-12 text-center text-white/40 text-xs flex flex-col items-center gap-2">
+                <FileText className="w-8 h-8 opacity-30" />
                 <p>No notes found.</p>
               </div>
             ) : (
@@ -801,10 +808,10 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                       setActiveNoteId(note.id);
                       setMobileTab('editor');
                     }}
-                    className={`group p-2.5 rounded-lg border transition cursor-pointer flex flex-col gap-1 text-left ${
+                    className={`group p-3 rounded-xl border transition cursor-pointer flex flex-col gap-1 text-left relative ${
                       isActive 
-                        ? 'bg-[#181a24] border-blue-500/50 text-white' 
-                        : 'bg-[#13141c] border-[#22242e] hover:border-[#2f3240] text-zinc-300'
+                        ? 'bg-white/[0.08] border-[#8C45FF]/60 shadow-[0_0_15px_rgba(140,69,255,0.18)]' 
+                        : 'bg-white/[0.02] border-white/5 hover:border-white/15 hover:bg-white/[0.04]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -818,10 +825,10 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                               e.target.checked ? [...prev, note.id] : prev.filter((id) => id !== note.id)
                             );
                           }}
-                          className="w-3.5 h-3.5 rounded bg-zinc-800 border-zinc-700 text-blue-500 cursor-pointer"
+                          className="w-3.5 h-3.5 rounded bg-black/60 border-white/20 text-[#8C45FF] cursor-pointer"
                           title="Select for cross-document synthesis"
                         />
-                        <span className="font-semibold text-xs truncate">
+                        <span className="font-semibold text-xs text-white truncate font-exchange">
                           {note.title || 'Untitled Note'}
                         </span>
                       </div>
@@ -829,7 +836,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                       <div className="flex items-center gap-1.5 shrink-0">
                         {note.lastExecutionSource && (
                           <span 
-                            className={`w-2 h-2 rounded-full ${note.lastExecutionSource === 'on-device' ? 'bg-emerald-400' : 'bg-blue-400'}`}
+                            className={`w-2 h-2 rounded-full ${note.lastExecutionSource === 'on-device' ? 'bg-emerald-400' : 'bg-cyan-400'}`}
                             title={`Last executed on: ${note.lastExecutionSource}`}
                           />
                         )}
@@ -839,7 +846,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                             e.stopPropagation();
                             handleDeleteNote(note.id);
                           }}
-                          className="opacity-0 group-hover:opacity-100 p-0.5 text-zinc-500 hover:text-red-400 transition"
+                          className="opacity-0 group-hover:opacity-100 p-0.5 text-white/40 hover:text-rose-400 transition"
                           title="Delete note"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -847,13 +854,13 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                       </div>
                     </div>
 
-                    <p className="text-[11px] text-zinc-400 line-clamp-2 leading-relaxed">
+                    <p className="text-[11px] text-white/50 line-clamp-2 leading-relaxed font-sans">
                       {note.content || 'Empty note...'}
                     </p>
 
-                    <div className="flex items-center gap-1 text-[10px] text-zinc-500 flex-wrap">
+                    <div className="flex items-center gap-1 text-[10px] text-white/40 flex-wrap">
                       {note.tags.slice(0, 3).map((t) => (
-                        <span key={t} className="px-1.5 py-0.5 bg-zinc-800/60 rounded">
+                        <span key={t} className="px-1.5 py-0.5 bg-white/[0.04] rounded">
                           {t}
                         </span>
                       ))}
@@ -865,13 +872,13 @@ export const Workspace: React.FC<WorkspaceProps> = ({
           </div>
 
           {/* Bottom Actions */}
-          <div className="pt-2 border-t border-[#27272a] flex flex-col gap-2">
+          <div className="pt-2 border-t border-white/10 flex flex-col gap-2">
             <button
               type="button"
               onClick={handleSeedDemos}
-              className="btn-secondary w-full py-1.5 px-3 rounded text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+              className="framer-btn-secondary w-full py-2 px-3 rounded-xl text-xs text-white/80 hover:text-white flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5 text-blue-400" />
+              <Sparkles className="w-3.5 h-3.5 text-purple-400" />
               <span>Load 3 Demo Notes</span>
             </button>
 
@@ -880,7 +887,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                 type="button"
                 onClick={triggerMultiSynthesis}
                 disabled={isMultiSynthesizing}
-                className="btn-primary w-full py-1.5 px-3 rounded text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="framer-btn-primary w-full py-2 px-3 rounded-xl text-xs text-white flex items-center justify-center gap-1.5 cursor-pointer shadow-lg disabled:opacity-50"
               >
                 <BrainCircuit className="w-3.5 h-3.5" />
                 <span>Synthesize {selectedNoteIds.length} Selected</span>
@@ -891,7 +898,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
         </aside>
 
         {/* PANE 2: CENTER NOTE EDITOR (Middle, 5 Cols) */}
-        <main className={`${mobileTab === 'editor' ? 'flex' : 'hidden'} md:flex md:col-span-5 border-r border-[#27272a] bg-[#0c0d12] p-4 sm:p-5 flex-col gap-3 overflow-y-auto`}>
+        <main className={`${mobileTab === 'editor' ? 'flex' : 'hidden'} md:flex md:col-span-5 border-r border-white/10 bg-black/20 backdrop-blur-md p-4 sm:p-5 flex-col gap-3 overflow-y-auto`}>
           {activeNote ? (
             <>
               {/* Note Title Input */}
@@ -900,14 +907,14 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                 value={activeNote.title}
                 onChange={(e) => handleUpdateNote({ title: e.target.value })}
                 placeholder="Note Title..."
-                className="w-full bg-transparent text-lg sm:text-xl font-semibold text-white outline-none border-b border-[#27272a] pb-1.5 focus:border-blue-500"
+                className="w-full bg-transparent text-xl font-bold font-serif text-white outline-none border-b border-transparent focus:border-white/20 pb-1"
               />
 
               {/* Tags Bar */}
               <div className="flex items-center gap-1.5 flex-wrap">
-                <TagIcon className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                <TagIcon className="w-3 h-3 text-purple-400 shrink-0" />
                 {activeNote.tags.map((t) => (
-                  <span key={t} className="px-2 py-0.5 rounded bg-zinc-800/80 text-zinc-300 text-xs font-mono">
+                  <span key={t} className="px-2 py-0.5 rounded-full bg-white/[0.06] text-white/70 text-[11px] font-mono">
                     {t}
                   </span>
                 ))}
@@ -915,7 +922,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                   type="button"
                   onClick={() => triggerAction('tags')}
                   disabled={isProcessing}
-                  className="text-xs text-blue-400 hover:text-blue-300 px-2 py-0.5 rounded bg-blue-950/40 border border-blue-800/40 cursor-pointer disabled:opacity-50"
+                  className="text-[10px] text-purple-300 hover:text-white px-2 py-0.5 rounded bg-[#8C45FF]/10 border border-[#8C45FF]/20 cursor-pointer disabled:opacity-50"
                 >
                   + Auto-tag with AI
                 </button>
@@ -927,30 +934,36 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                 onChange={(e) => handleUpdateNote({ content: e.target.value })}
                 rows={16}
                 placeholder="Write your research notes, clinical memos, or observations here..."
-                className="flex-1 w-full bg-transparent text-zinc-200 text-sm sm:text-base leading-relaxed outline-none resize-none placeholder:text-zinc-600 font-sans"
+                className="flex-1 w-full bg-transparent text-white text-sm sm:text-base leading-relaxed outline-none resize-none placeholder:text-white/25 font-sans"
               />
 
-              {/* Character Count & Threshold Meter */}
-              <div className="pt-2.5 border-t border-[#27272a] flex items-center justify-between text-xs font-mono text-zinc-400">
+              {/* Bottom Threshold Progress Bar (Image 2 style) */}
+              <div className="pt-2.5 border-t border-white/10 flex items-center justify-between text-xs font-mono">
                 <div className="flex items-center gap-2">
-                  <span className={isOverThreshold ? 'text-blue-400 font-bold' : 'text-emerald-400 font-bold'}>
+                  <span className={`font-bold ${isOverThreshold ? 'text-cyan-400' : 'text-emerald-400'}`}>
                     {charCount.toLocaleString()}
                   </span>
-                  <span className="text-zinc-600">/</span>
-                  <span>{config.maxLocalCharLimit.toLocaleString()} chars</span>
+                  <span className="text-white/30">/</span>
+                  <span className="text-white/50">{config.maxLocalCharLimit.toLocaleString()} chars</span>
+                  <div className="w-20 h-1.5 bg-white/10 rounded-full overflow-hidden ml-1">
+                    <div 
+                      className={`h-full transition-all duration-300 ${isOverThreshold ? 'bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.5)]' : 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.5)]'}`}
+                      style={{ width: `${progressPercent}%` }}
+                    />
+                  </div>
                 </div>
 
-                <span className={`px-2 py-0.5 rounded text-[11px] font-medium ${
+                <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
                   isOverThreshold 
-                    ? 'bg-blue-950/40 text-blue-300 border border-blue-800/40' 
-                    : 'bg-emerald-950/40 text-emerald-300 border border-emerald-800/40'
+                    ? 'bg-cyan-500/10 text-cyan-300 border border-cyan-500/20' 
+                    : 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/20'
                 }`}>
                   {isOverThreshold ? 'Cloud Target' : 'Local Target'}
                 </span>
               </div>
             </>
           ) : (
-            <div className="h-full flex flex-col items-center justify-center text-zinc-500 py-24 gap-2">
+            <div className="h-full flex flex-col items-center justify-center text-white/40 py-24 gap-2">
               <FileText className="w-10 h-10 opacity-30" />
               <p className="text-xs">Select or create a note to start editing.</p>
             </div>
@@ -958,7 +971,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
         </main>
 
         {/* PANE 3: AI INSIGHTS & SUMMARY PANEL (Right, 4 Cols) */}
-        <section className={`${mobileTab === 'insights' ? 'flex' : 'hidden'} md:flex md:col-span-4 bg-[#0f1015] p-4 sm:p-5 flex-col gap-3.5 overflow-y-auto`}>
+        <section className={`${mobileTab === 'insights' ? 'flex' : 'hidden'} md:flex md:col-span-4 bg-black/40 backdrop-blur-md p-4 sm:p-5 flex-col gap-3.5 overflow-y-auto`}>
           
           {/* Action Trigger Matrix */}
           <div className="grid grid-cols-3 gap-2">
@@ -966,9 +979,9 @@ export const Workspace: React.FC<WorkspaceProps> = ({
               type="button"
               onClick={() => triggerAction('summary')}
               disabled={isProcessing || !activeNote?.content.trim()}
-              className="btn-secondary py-2 px-1 rounded-lg text-xs flex flex-col items-center gap-1 cursor-pointer disabled:opacity-40"
+              className="framer-btn-secondary py-2 px-1 rounded-xl text-xs text-white/90 flex flex-col items-center gap-1 cursor-pointer disabled:opacity-40"
             >
-              <FileText className="w-3.5 h-3.5 text-blue-400" />
+              <FileText className="w-3.5 h-3.5 text-emerald-400" />
               <span className="font-medium text-xs">Summarize</span>
             </button>
 
@@ -976,9 +989,9 @@ export const Workspace: React.FC<WorkspaceProps> = ({
               type="button"
               onClick={() => triggerAction('actions')}
               disabled={isProcessing || !activeNote?.content.trim()}
-              className="btn-secondary py-2 px-1 rounded-lg text-xs flex flex-col items-center gap-1 cursor-pointer disabled:opacity-40"
+              className="framer-btn-secondary py-2 px-1 rounded-xl text-xs text-white/90 flex flex-col items-center gap-1 cursor-pointer disabled:opacity-40"
             >
-              <CheckSquare className="w-3.5 h-3.5 text-emerald-400" />
+              <CheckSquare className="w-3.5 h-3.5 text-purple-400" />
               <span className="font-medium text-xs">Actions</span>
             </button>
 
@@ -986,7 +999,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
               type="button"
               onClick={() => triggerAction('synthesis')}
               disabled={isProcessing || !activeNote?.content.trim()}
-              className="btn-primary py-2 px-1 rounded-lg text-xs flex flex-col items-center gap-1 cursor-pointer disabled:opacity-40 shadow-sm"
+              className="framer-btn-primary py-2 px-1 rounded-xl text-xs text-white flex flex-col items-center gap-1 cursor-pointer disabled:opacity-40 shadow-md"
             >
               <BrainCircuit className="w-3.5 h-3.5 text-white" />
               <span className="font-medium text-xs">Synthesis</span>
@@ -995,51 +1008,51 @@ export const Workspace: React.FC<WorkspaceProps> = ({
 
           {/* Action Error Banner */}
           {actionError && (
-            <div className="p-3 rounded-lg bg-red-950/40 border border-red-800/40 text-red-200 text-xs flex items-start gap-2">
+            <div className="p-3 rounded-xl bg-red-950/40 border border-red-500/30 text-red-200 text-xs flex items-start gap-2">
               <ShieldAlert className="w-4 h-4 shrink-0 text-red-400 mt-0.5" />
               <div className="flex-1 leading-snug">{actionError}</div>
               <button
                 type="button"
                 onClick={() => setActionError(null)}
-                className="text-zinc-400 hover:text-white"
+                className="text-white/40 hover:text-white"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
           )}
 
-          {/* Provenance & Telemetry Bar */}
+          {/* Real Provenance & Telemetry Bar */}
           {telemetry && (
-            <div className="p-2.5 rounded-lg bg-[#14151e] border border-[#27272a] flex flex-col gap-1 text-xs">
+            <div className="p-3 rounded-xl bg-black/60 border border-white/10 flex flex-col gap-1.5 text-xs shadow-inner">
               <div className="flex items-center justify-between">
                 {telemetry.executionSource === 'on-device' ? (
-                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-950/40 text-emerald-300 border border-emerald-800/40">
-                    <Zap className="w-3 h-3 text-emerald-400" />
-                    Summarised on-device
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shadow-[0_0_10px_rgba(52,211,153,0.2)]">
+                    <Zap className="w-3 h-3 text-emerald-400 animate-pulse" />
+                    ⚡ Summarised on-device
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-950/40 text-blue-300 border border-blue-800/40">
-                    <Cloud className="w-3 h-3 text-blue-400" />
-                    Summarised in the cloud
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#8C45FF]/20 text-purple-200 border border-[#8C45FF]/40 shadow-[0_0_10px_rgba(140,69,255,0.25)]">
+                    <Cloud className="w-3 h-3 text-[#D438FF]" />
+                    ☁️ Summarised in the cloud
                   </span>
                 )}
-                <span className="font-mono text-[11px] text-zinc-400">
+                <span className="font-mono text-[10px] text-white/60">
                   TTFT: {telemetry.timeToFirstTokenMs}ms • Latency: {telemetry.totalLatencyMs}ms
                 </span>
               </div>
-              <div className="text-[11px] text-zinc-500 leading-relaxed truncate" title={telemetry.reason}>
+              <div className="text-[10px] text-white/50 leading-relaxed truncate" title={telemetry.reason}>
                 {telemetry.reason}
               </div>
             </div>
           )}
 
           {/* Tab Selector */}
-          <div className="flex items-center border-b border-[#27272a] text-xs">
+          <div className="flex items-center border-b border-white/10 text-xs">
             <button
               type="button"
               onClick={() => setActiveTab('summary')}
               className={`flex-1 pb-2 text-center font-medium transition cursor-pointer ${
-                activeTab === 'summary' ? 'text-white border-b-2 border-blue-500' : 'text-zinc-500 hover:text-zinc-300'
+                activeTab === 'summary' ? 'text-white border-b-2 border-[#8C45FF]' : 'text-white/40 hover:text-white'
               }`}
             >
               Summary
@@ -1048,7 +1061,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
               type="button"
               onClick={() => setActiveTab('actions')}
               className={`flex-1 pb-2 text-center font-medium transition cursor-pointer ${
-                activeTab === 'actions' ? 'text-white border-b-2 border-blue-500' : 'text-zinc-500 hover:text-zinc-300'
+                activeTab === 'actions' ? 'text-white border-b-2 border-[#8C45FF]' : 'text-white/40 hover:text-white'
               }`}
             >
               Actions ({activeNote?.actionItems?.length || 0})
@@ -1057,7 +1070,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
               type="button"
               onClick={() => setActiveTab('synthesis')}
               className={`flex-1 pb-2 text-center font-medium transition cursor-pointer ${
-                activeTab === 'synthesis' ? 'text-white border-b-2 border-blue-500' : 'text-zinc-500 hover:text-zinc-300'
+                activeTab === 'synthesis' ? 'text-white border-b-2 border-[#8C45FF]' : 'text-white/40 hover:text-white'
               }`}
             >
               Synthesis
@@ -1071,11 +1084,11 @@ export const Workspace: React.FC<WorkspaceProps> = ({
             {isProcessing && streamingDelta ? (
               <div className="markdown-prose p-1">
                 <div dangerouslySetInnerHTML={{ __html: renderSanitizedMarkdown(streamingDelta) }} />
-                <span className="inline-block w-1.5 h-3.5 bg-blue-500 ml-1 animate-pulse" />
+                <span className="inline-block w-1.5 h-3.5 bg-[#8C45FF] ml-1 animate-pulse" />
               </div>
             ) : isProcessing ? (
-              <div className="h-full flex flex-col items-center justify-center gap-2 py-16 text-zinc-400">
-                <RotateCw className="w-6 h-6 text-blue-500 animate-spin" />
+              <div className="h-full flex flex-col items-center justify-center gap-2 py-16 text-white/50">
+                <div className="w-6 h-6 border-2 border-[#8C45FF] border-t-transparent rounded-full animate-spin" />
                 <span className="text-xs font-mono">Processing inference...</span>
               </div>
             ) : activeTab === 'summary' ? (
@@ -1088,7 +1101,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                   />
                   
                   {/* Summary Control Bar: Copy, Regenerate, Provenance */}
-                  <div className="pt-2 border-t border-[#27272a] flex items-center justify-between text-xs text-zinc-400">
+                  <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs text-white/50">
                     <span className="text-[11px] font-mono">
                       {activeNote?.lastExecutionSource === 'on-device' ? '⚡ Local Nano' : '☁️ Cloud Gemini'}
                     </span>
@@ -1096,16 +1109,16 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                       <button
                         type="button"
                         onClick={() => triggerAction('summary')}
-                        className="btn-secondary px-2.5 py-1 rounded text-xs flex items-center gap-1 text-zinc-300 hover:text-white cursor-pointer"
+                        className="framer-btn-secondary px-2.5 py-1 rounded-lg text-xs flex items-center gap-1 text-white/80 hover:text-white cursor-pointer"
                         title="Regenerate Summary"
                       >
-                        <RotateCw className="w-3 h-3 text-zinc-400" />
+                        <RotateCw className="w-3 h-3 text-purple-400" />
                         <span>Regenerate</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => copyText(currentSummaryText)}
-                        className="btn-secondary px-2.5 py-1 rounded text-xs flex items-center gap-1 text-zinc-300 hover:text-white cursor-pointer"
+                        className="framer-btn-secondary px-2.5 py-1 rounded-lg text-xs flex items-center gap-1 text-white/80 hover:text-white cursor-pointer"
                         title="Copy Summary"
                       >
                         {isCopied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
@@ -1115,7 +1128,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                   </div>
                 </div>
               ) : (
-                <div className="text-zinc-500 text-center py-16 text-xs flex flex-col items-center gap-2">
+                <div className="text-white/40 text-center py-16 text-xs flex flex-col items-center gap-2">
                   <FileText className="w-8 h-8 opacity-30" />
                   <p>Click 'Summarize' above to generate a summary.</p>
                 </div>
@@ -1128,24 +1141,24 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                     <div
                       key={item.id}
                       onClick={() => handleToggleActionItem(item.id)}
-                      className={`p-2.5 rounded border flex items-start gap-2.5 transition cursor-pointer text-xs ${
+                      className={`p-2.5 rounded-xl border flex items-start gap-2.5 transition cursor-pointer text-xs ${
                         item.completed 
-                          ? 'bg-[#12131a] border-[#22242e] text-zinc-500 line-through' 
-                          : 'bg-[#161720] border-[#27272a] hover:border-[#383a47] text-zinc-200'
+                          ? 'bg-white/[0.02] border-white/5 text-white/30 line-through' 
+                          : 'bg-white/[0.04] border-white/10 hover:border-white/20 text-white'
                       }`}
                     >
                       <input
                         type="checkbox"
                         checked={item.completed}
                         onChange={() => {}}
-                        className="mt-0.5 w-3.5 h-3.5 rounded bg-zinc-800 border-zinc-700 text-blue-500 cursor-pointer"
+                        className="mt-0.5 w-3.5 h-3.5 rounded bg-black/60 border-white/20 text-[#8C45FF] cursor-pointer"
                       />
                       <div className="flex-1 leading-snug">
                         <span>{item.text}</span>
-                        <span className={`ml-2 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded uppercase ${
-                          item.priority === 'HIGH' ? 'bg-red-950/50 text-red-300 border border-red-800/40' :
-                          item.priority === 'MED' ? 'bg-amber-950/50 text-amber-300 border border-amber-800/40' :
-                          'bg-zinc-800 text-zinc-400'
+                        <span className={`ml-2 text-[9px] font-mono font-bold px-1.5 py-0.2 rounded uppercase ${
+                          item.priority === 'HIGH' ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30' :
+                          item.priority === 'MED' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' :
+                          'bg-blue-500/20 text-blue-300'
                         }`}>
                           {item.priority}
                         </span>
@@ -1153,19 +1166,19 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                     </div>
                   ))}
 
-                  <div className="pt-2 border-t border-[#27272a] flex items-center justify-end gap-2 text-xs">
+                  <div className="pt-2 border-t border-white/10 flex items-center justify-end gap-2 text-xs">
                     <button
                       type="button"
                       onClick={() => triggerAction('actions')}
-                      className="btn-secondary px-2.5 py-1 rounded text-xs flex items-center gap-1 text-zinc-300 hover:text-white cursor-pointer"
+                      className="framer-btn-secondary px-2.5 py-1 rounded-lg text-xs flex items-center gap-1 text-white/80 hover:text-white cursor-pointer"
                     >
-                      <RotateCw className="w-3 h-3 text-zinc-400" />
+                      <RotateCw className="w-3 h-3 text-purple-400" />
                       <span>Re-extract</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => copyText(activeNote.actionItems?.map((a) => `[${a.completed ? 'x' : ' '}] ${a.text}`).join('\n') || '')}
-                      className="btn-secondary px-2.5 py-1 rounded text-xs flex items-center gap-1 text-zinc-300 hover:text-white cursor-pointer"
+                      className="framer-btn-secondary px-2.5 py-1 rounded-lg text-xs flex items-center gap-1 text-white/80 hover:text-white cursor-pointer"
                     >
                       {isCopied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
                       <span>{isCopied ? 'Copied' : 'Copy'}</span>
@@ -1173,7 +1186,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                   </div>
                 </div>
               ) : (
-                <div className="text-zinc-500 text-center py-16 text-xs flex flex-col items-center gap-2">
+                <div className="text-white/40 text-center py-16 text-xs flex flex-col items-center gap-2">
                   <CheckSquare className="w-8 h-8 opacity-30" />
                   <p>Click 'Actions' above to extract task items.</p>
                 </div>
@@ -1187,19 +1200,19 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                     dangerouslySetInnerHTML={{ __html: renderSanitizedMarkdown(currentSynthesisText) }}
                   />
 
-                  <div className="pt-2 border-t border-[#27272a] flex items-center justify-end gap-2 text-xs">
+                  <div className="pt-2 border-t border-white/10 flex items-center justify-end gap-2 text-xs">
                     <button
                       type="button"
                       onClick={() => triggerAction('synthesis')}
-                      className="btn-secondary px-2.5 py-1 rounded text-xs flex items-center gap-1 text-zinc-300 hover:text-white cursor-pointer"
+                      className="framer-btn-secondary px-2.5 py-1 rounded-lg text-xs flex items-center gap-1 text-white/80 hover:text-white cursor-pointer"
                     >
-                      <RotateCw className="w-3 h-3 text-zinc-400" />
+                      <RotateCw className="w-3 h-3 text-purple-400" />
                       <span>Regenerate</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => copyText(currentSynthesisText)}
-                      className="btn-secondary px-2.5 py-1 rounded text-xs flex items-center gap-1 text-zinc-300 hover:text-white cursor-pointer"
+                      className="framer-btn-secondary px-2.5 py-1 rounded-lg text-xs flex items-center gap-1 text-white/80 hover:text-white cursor-pointer"
                     >
                       {isCopied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
                       <span>{isCopied ? 'Copied' : 'Copy'}</span>
@@ -1207,7 +1220,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                   </div>
                 </div>
               ) : (
-                <div className="text-zinc-500 text-center py-16 text-xs flex flex-col items-center gap-2">
+                <div className="text-white/40 text-center py-16 text-xs flex flex-col items-center gap-2">
                   <BrainCircuit className="w-8 h-8 opacity-30" />
                   <p>Click 'Synthesis' or select 2+ notes on the left for cross-document reasoning.</p>
                 </div>
@@ -1220,53 +1233,53 @@ export const Workspace: React.FC<WorkspaceProps> = ({
 
       </div>
 
-      {/* 4. PRE-SEND CLOUD CONFIRMATION MODAL */}
+      {/* 4. PRE-SEND CLOUD CONFIRMATION MODAL (Obsidian Glass) */}
       {pendingCloudNotice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
-          <div className="max-w-md w-full rounded-lg bg-[#14151e] border border-[#27272a] p-5 shadow-2xl flex flex-col gap-3 text-zinc-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+          <div className="max-w-md w-full rounded-2xl bg-[#0e0c18] border border-white/15 p-6 shadow-[0_20px_50px_rgba(0,0,0,0.8)] flex flex-col gap-4 text-white">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded bg-blue-950/60 text-blue-400 flex items-center justify-center border border-blue-800/40">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#8C45FF]/30 to-[#D438FF]/30 text-purple-300 flex items-center justify-center border border-[#8C45FF]/40 shadow-[0_0_15px_rgba(140,69,255,0.3)]">
                 <Cloud className="w-4 h-4" />
               </div>
               <div>
                 <h3 className="font-semibold text-sm text-white">Cloud Inference Notice</h3>
-                <p className="text-xs text-zinc-400">Confirmation required before network transfer</p>
+                <p className="text-xs text-white/50">Confirmation required before network transfer</p>
               </div>
             </div>
 
-            <div className="p-3 rounded bg-[#181924] border border-[#27272a] text-xs text-zinc-300 leading-relaxed flex flex-col gap-1.5">
+            <div className="p-3.5 rounded-xl bg-black/50 border border-white/10 text-xs text-white/80 leading-relaxed flex flex-col gap-2">
               <div className="text-white font-medium flex items-center gap-1.5 text-amber-300">
                 <Info className="w-3.5 h-3.5 shrink-0" />
                 <span>Reason cloud is needed:</span>
               </div>
-              <p className="text-zinc-400 pl-5">{pendingCloudNotice.reason}</p>
-              <div className="border-t border-[#27272a] pt-1.5 text-[11px] text-zinc-500">
+              <p className="text-white/60 pl-5">{pendingCloudNotice.reason}</p>
+              <div className="border-t border-white/5 pt-2 text-[11px] text-white/40">
                 In Auto mode, your explicit approval is required before note text is sent over the network to Google Cloud Gemini.
               </div>
             </div>
 
-            <label className="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer select-none">
+            <label className="flex items-center gap-2 text-xs text-white/70 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={rememberCloudChoice}
                 onChange={(e) => setRememberCloudChoice(e.target.checked)}
-                className="w-3.5 h-3.5 rounded bg-zinc-800 border-zinc-700 text-blue-500 cursor-pointer"
+                className="w-4 h-4 rounded bg-black/60 border-white/20 text-[#8C45FF] cursor-pointer"
               />
               <span>Remember my choice for this session</span>
             </label>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#27272a]">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
               <button
                 type="button"
                 onClick={() => setPendingCloudNotice(null)}
-                className="btn-secondary px-3 py-1.5 rounded text-xs text-zinc-300 hover:text-white cursor-pointer"
+                className="framer-btn-secondary px-3.5 py-1.5 rounded-xl text-xs text-white/70 hover:text-white cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleConfirmCloudNotice}
-                className="btn-primary px-3 py-1.5 rounded text-xs text-white cursor-pointer"
+                className="framer-btn-primary px-3.5 py-1.5 rounded-xl text-xs text-white cursor-pointer shadow-lg"
               >
                 Send to Cloud & Run
               </button>

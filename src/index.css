@@ -11,8 +11,8 @@
   body {
     margin: 0;
     min-height: 100vh;
-    background-color: #0c0d12;
-    color: #f4f4f5;
+    background-color: #030014;
+    color: #ffffff;
     overflow-x: hidden;
     font-family: system-ui, -apple-system, 'Inter', BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     font-size: 15px;
@@ -24,62 +24,61 @@
   }
 }
 
-/* Calm, Flat Button and Surface Utilities */
-.btn-primary {
-  background-color: #2563eb;
-  color: #ffffff;
-  border: 1px solid #3b82f6;
-  font-weight: 500;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.btn-primary:hover {
-  background-color: #1d4ed8;
-  border-color: #2563eb;
-}
-
-.btn-secondary {
-  background-color: #181920;
-  color: #e4e4e7;
-  border: 1px solid #27272a;
-  font-weight: 500;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.btn-secondary:hover {
-  background-color: #22232b;
-  border-color: #3f3f46;
-}
-
-/* Legacy alias mappings so existing classes render cleanly and flat */
+/* Framer AI Obsidian & Electric Violet Button Utilities */
+.btn-primary,
 .framer-btn-primary {
-  background-color: #2563eb;
+  background: linear-gradient(180deg, #9b5cf6 0%, #8c45ff 100%);
   color: #ffffff;
-  border: 1px solid #3b82f6;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: inset 0 1px 1px 0 rgba(255, 255, 255, 0.35), 0 0 20px rgba(140, 69, 255, 0.35);
   font-weight: 500;
-  transition: background-color 0.15s ease;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.btn-primary:hover,
 .framer-btn-primary:hover {
-  background-color: #1d4ed8;
+  background: linear-gradient(180deg, #a770ff 0%, #9554ff 100%);
+  box-shadow: inset 0 1px 1px 0 rgba(255, 255, 255, 0.5), 0 0 28px rgba(140, 69, 255, 0.55);
+  transform: translateY(-0.5px);
 }
 
+.btn-secondary,
 .framer-btn-secondary {
-  background-color: #181920;
-  color: #e4e4e7;
-  border: 1px solid #27272a;
+  background: rgba(255, 255, 255, 0.05);
+  color: #f4f4f5;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
   font-weight: 500;
-  transition: background-color 0.15s ease;
+  transition: all 0.2s ease;
 }
 
+.btn-secondary:hover,
 .framer-btn-secondary:hover {
-  background-color: #22232b;
-  border-color: #3f3f46;
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.22);
 }
 
-/* Markdown Rendered Prose Styling */
+/* Atmospheric Glows & Glassmorphism */
+.framer-radial-glow {
+  background: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(140, 69, 255, 0.22), transparent);
+}
+
+.framer-purple-card {
+  background: linear-gradient(180deg, rgba(34, 18, 59, 0.5) 0%, rgba(10, 6, 20, 0.7) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.12), 0 20px 40px -15px rgba(0, 0, 0, 0.7);
+}
+
+.framer-glass-panel {
+  background: rgba(10, 8, 20, 0.75);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Markdown Rendered Prose Styling in Obsidian Aesthetic */
 .markdown-prose {
-  color: #d4d4d8;
+  color: #e4e4e7;
   font-size: 14px;
   line-height: 1.65;
 }
@@ -88,7 +87,7 @@
 .markdown-prose h2,
 .markdown-prose h3,
 .markdown-prose h4 {
-  color: #fafafa;
+  color: #ffffff;
   font-weight: 600;
   margin-top: 1rem;
   margin-bottom: 0.5rem;
@@ -126,30 +125,35 @@
 
 .markdown-prose em {
   font-style: italic;
-  color: #e4e4e7;
+  color: #f4f4f5;
 }
 
 .markdown-prose blockquote {
-  border-left: 3px solid #3b82f6;
+  border-left: 3px solid #8c45ff;
   padding-left: 0.75rem;
-  color: #a1a1aa;
+  color: #d4d4d8;
   font-style: italic;
   margin: 0.75rem 0;
+  background: rgba(140, 69, 255, 0.05);
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+  border-radius: 0 4px 4px 0;
 }
 
 .markdown-prose code {
-  background-color: #1f2028;
-  color: #93c5fd;
+  background-color: rgba(140, 69, 255, 0.15);
+  color: #d8b4fe;
   padding: 0.15rem 0.35rem;
   border-radius: 4px;
   font-size: 0.825rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  border: 1px solid rgba(140, 69, 255, 0.25);
 }
 
 .markdown-prose pre {
-  background-color: #14151b;
-  border: 1px solid #27272a;
-  border-radius: 6px;
+  background-color: rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
   padding: 0.75rem;
   overflow-x: auto;
   margin: 0.75rem 0;
@@ -158,11 +162,12 @@
 .markdown-prose pre code {
   background: transparent;
   padding: 0;
-  color: #e4e4e7;
+  color: #f4f4f5;
+  border: none;
 }
 
 .markdown-prose hr {
   border: 0;
-  border-top: 1px solid #27272a;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
   margin: 1rem 0;
 }
