@@ -31,7 +31,7 @@ export const Footer: React.FC = () => {
         <div className="flex flex-wrap items-center gap-6 text-xs text-white/50">
           <a href="#workbench" className="hover:text-white transition">Workbench</a>
           <a href="#bento" className="hover:text-white transition">Architecture</a>
-          <a href="https://github.com" target="_blank" rel="noreferrer" className="hover:text-white transition flex items-center gap-1.5">
+          <a href="https://github.com/Abivira/CortexNote-Hybrid" target="_blank" rel="noreferrer" className="hover:text-white transition flex items-center gap-1.5">
             <GithubIcon className="w-3.5 h-3.5" />
             <span>GitHub Repository</span>
             <ExternalLink className="w-3 h-3 text-white/30" />

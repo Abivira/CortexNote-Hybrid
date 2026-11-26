@@ -1,7 +1,12 @@
 import { useState, useEffect } from 'react';
+import { Navbar } from './components/Navbar';
+import { HeroSection } from './components/HeroSection';
 import { Workspace } from './pages/Workspace';
+import { AmbientFactTicker } from './components/AmbientFactTicker';
+import { AnimatedBackground } from './components/AnimatedBackground';
 import { DiagnosticsDrawer } from './components/DiagnosticsDrawer';
 import { RemoteConfigModal } from './components/RemoteConfigModal';
+import { Footer } from './components/Footer';
 import { checkChromeNanoAvailability, getHybridConfig, type NanoCapabilities } from './services/ai/hybridEngine';
 import { initAuthListener, signInWithGoogle, signOutCurrentUser, type UserProfile } from './services/auth';
 
@@ -57,6 +62,13 @@ export function App() {
     performDiagnostics();
   }, []);
 
+  const scrollToWorkbench = () => {
+    const el = document.getElementById('workbench');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
   const handleGoogleSignIn = async () => {
     try {
       const upgraded = await signInWithGoogle();
@@ -75,20 +87,52 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0c0d12] text-[#f4f4f5] flex flex-col font-sans overflow-x-hidden">
+    <div className="min-h-screen bg-[#030014] text-white selection:bg-[#8C45FF] selection:text-white relative overflow-x-hidden font-sans">
       
-      {/* Primary Root Screen: Notes Workspace */}
-      <Workspace
+      {/* Live Animated Neural Mesh & Aurora Background */}
+      <AnimatedBackground />
+
+      {/* Floating Capsule Navbar */}
+      <Navbar
+        onScrollToWorkbench={scrollToWorkbench}
+        onOpenSpecs={() => setIsSpecsOpen(true)}
+        isNanoReady={nanoState.available}
         user={user}
         onGoogleSignIn={handleGoogleSignIn}
-        onSignOut={handleSignOut}
-        onIncrementOnDevice={() => setOnDeviceCount((c) => c + 1)}
-        onIncrementCloud={() => setCloudCount((c) => c + 1)}
-        onOpenRemoteConfig={() => setIsRemoteConfigOpen(true)}
-        onOpenDiagnostics={() => setIsSpecsOpen(true)}
       />
 
-      {/* Diagnostics Drawer (Triggered from header icon) */}
+      {/* Main Page Container */}
+      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 flex flex-col gap-12">
+        
+        {/* Hero Section with Calligraphic Editorial Headline */}
+        <HeroSection
+          onExploreWorkbench={scrollToWorkbench}
+          onOpenSpecs={() => setIsSpecsOpen(true)}
+          isNanoReady={nanoState.available}
+        />
+
+        {/* 3-Pane Research Studio (Workspace) */}
+        <div id="workbench" className="w-full">
+          <Workspace
+            user={user}
+            onGoogleSignIn={handleGoogleSignIn}
+            onSignOut={handleSignOut}
+            onIncrementOnDevice={() => setOnDeviceCount((c) => c + 1)}
+            onIncrementCloud={() => setCloudCount((c) => c + 1)}
+            onOpenRemoteConfig={() => setIsRemoteConfigOpen(true)}
+            onOpenDiagnostics={() => setIsSpecsOpen(true)}
+          />
+        </div>
+
+      </div>
+
+      {/* Footer */}
+      <Footer />
+
+      {/* Ambient Fact & Privacy Guarantee Ticker */}
+      <AmbientFactTicker />
+
+      {/* Detailed Telemetry & Specs Modal */}
       <DiagnosticsDrawer
         isOpen={isSpecsOpen}
         onClose={() => setIsSpecsOpen(false)}
@@ -98,7 +142,7 @@ export function App() {
         isRefreshing={isRefreshing}
       />
 
-      {/* Remote Config Modal (Triggered from header icon) */}
+      {/* Remote Config Modal */}
       <RemoteConfigModal
         isOpen={isRemoteConfigOpen}
         onClose={() => setIsRemoteConfigOpen(false)}

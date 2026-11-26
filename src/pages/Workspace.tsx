@@ -497,13 +497,13 @@ export const Workspace: React.FC<WorkspaceProps> = ({
   const currentSynthesisText = multiSynthesisOutput || activeNote?.deepSynthesis || '';
 
   return (
-    <div className="min-h-screen bg-[#030014] text-white flex flex-col font-sans relative overflow-x-hidden">
+    <div className="w-full relative rounded-3xl border border-white/10 bg-[#08080C]/90 backdrop-blur-2xl shadow-[0_30px_100px_rgba(0,0,0,0.9)] overflow-hidden">
       
       {/* Background Multi-Stage Violet & Magenta Ambient Glow */}
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[1100px] h-[550px] bg-gradient-to-tr from-[#8C45FF]/20 via-[#D438FF]/15 to-[#371866]/25 rounded-full blur-[140px] pointer-events-none z-0" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[600px] bg-gradient-to-tr from-[#8C45FF]/18 via-[#D438FF]/12 to-[#371866]/20 rounded-full blur-[140px] pointer-events-none" />
 
-      {/* 1. SLIM TOP HEADER (Framer AI Obsidian Glass Styling) */}
-      <header className="relative z-20 h-14 border-b border-white/10 bg-[#08080C]/80 backdrop-blur-2xl px-3 sm:px-6 flex items-center justify-between gap-3 shrink-0 shadow-[0_4px_25px_rgba(0,0,0,0.5)]">
+      {/* 1. STUDIO TOP BAR (Framer AI Obsidian Glass Styling) */}
+      <header className="relative z-20 px-4 sm:px-6 py-4 border-b border-white/10 bg-black/40 backdrop-blur-xl flex flex-wrap items-center justify-between gap-3 shrink-0">
         
         {/* Left: Brand Squircle & Nano Badge */}
         <div className="flex items-center gap-3 shrink-0">
