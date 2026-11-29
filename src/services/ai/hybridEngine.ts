@@ -64,7 +64,7 @@ export function getHybridConfig(): HybridConfig {
   let maxLocalCharLimit = 2000;
   let preferOnDevice = true;
   let enableCloudFallback = true;
-  let cloudFallbackModel = 'gemini-2.5-flash';
+  let cloudFallbackModel = 'gemini-3.8-flash';
 
   if (remoteConfig) {
     try {
@@ -74,7 +74,7 @@ export function getHybridConfig(): HybridConfig {
       preferOnDevice = getBoolean(remoteConfig, 'preferOnDevice');
       enableCloudFallback = getBoolean(remoteConfig, 'enableCloudFallback');
       const model = getString(remoteConfig, 'cloudFallbackModel');
-      if (model) cloudFallbackModel = model;
+      if (model && !model.includes('gemini-2.0') && !model.includes('gemini-2.5')) cloudFallbackModel = model;
     } catch {
       // Fallback to defaults
     }
