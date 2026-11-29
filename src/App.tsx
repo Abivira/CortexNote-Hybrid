@@ -65,7 +65,8 @@ export function App() {
   const scrollToWorkbench = () => {
     const el = document.getElementById('workbench');
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
+      const topOffset = el.getBoundingClientRect().top + window.pageYOffset - 90;
+      window.scrollTo({ top: topOffset, behavior: 'smooth' });
     }
   };
 

@@ -68,7 +68,11 @@ export const DiagnosticsDrawer: React.FC<DiagnosticsDrawerProps> = ({
             </div>
             <div className="pt-2 border-t border-white/10 flex justify-between font-mono text-[11px]">
               <span className="text-white/40">Status:</span>
-              <span className="text-emerald-400 font-semibold">{appCheck ? 'Secured (reCAPTCHA v3)' : 'Debug Token Active'}</span>
+              <span className="text-emerald-400 font-semibold">
+                {appCheck 
+                  ? 'Secured (reCAPTCHA v3)' 
+                  : (import.meta.env.DEV ? 'Local Debug Token' : 'Standby / Unenforced')}
+              </span>
             </div>
           </div>
 

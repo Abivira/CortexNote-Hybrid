@@ -1030,13 +1030,13 @@ export const Workspace: React.FC<WorkspaceProps> = ({
 
           {/* Action Error Banner */}
           {actionError && (
-            <div className="p-3 rounded-xl bg-red-950/40 border border-red-500/30 text-red-200 text-xs flex items-start gap-2">
+            <div className="p-3 rounded-xl bg-red-950/40 border border-red-500/30 text-red-200 text-xs flex items-start gap-2 min-w-0 max-w-full">
               <ShieldAlert className="w-4 h-4 shrink-0 text-red-400 mt-0.5" />
-              <div className="flex-1 leading-snug">{actionError}</div>
+              <div className="flex-1 leading-snug break-all break-words min-w-0">{actionError}</div>
               <button
                 type="button"
                 onClick={() => setActionError(null)}
-                className="text-white/40 hover:text-white"
+                className="text-white/40 hover:text-white shrink-0"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -1261,7 +1261,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
 
       {/* 4. PRE-SEND CLOUD CONFIRMATION MODAL (Obsidian Glass) */}
       {pendingCloudNotice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
           <div className="max-w-md w-full rounded-2xl bg-[#0e0c18] border border-white/15 p-6 shadow-[0_20px_50px_rgba(0,0,0,0.8)] flex flex-col gap-4 text-white">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#8C45FF]/30 to-[#D438FF]/30 text-purple-300 flex items-center justify-center border border-[#8C45FF]/40 shadow-[0_0_15px_rgba(140,69,255,0.3)]">
