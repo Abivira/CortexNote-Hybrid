@@ -19,7 +19,7 @@ Modern researchers, clinicians, attorneys, and engineers capture sensitive thoug
 3. **Network Egress Boundaries:** Governed strictly by user-chosen Privacy Modes.
 
 ### Three Explicit Privacy Modes:
-* **Local only:** True zero-egress mode. Firestore network is disabled (`disableNetwork`), writes persist strictly to browser local storage (bypassing Firestore cloud queues), and cloud AI calls are blocked. Only on-device Gemini Nano is permitted. Note data never leaves the client browser.
+* **Local only:** Local-only storage and inference mode. Firestore network communication is disabled (`disableNetwork`), writes persist strictly to browser local storage (IndexedDB / `localStorage`), and cloud AI endpoints are hard-blocked. Only on-device Gemini Nano is permitted. No note content is transmitted to Cloud Firestore or cloud AI endpoints. Note that standard page-load infrastructure requests (such as Firebase Auth anonymous handshake, installations, and Remote Config fetch) occur on initial page load before any privacy mode is toggled, but raw note text, titles, and generated summaries remain strictly on-device.
 * **On-device AI:** Inference runs strictly on local silicon (Gemini Nano). Never calls cloud AI. Note content synchronizes to Cloud Firestore under user authentication rules.
 * **Auto (On-Device First, Cloud Fallback):** Short notes distill on-device. When cloud inference is required (character limit exceeded, multi-note synthesis, or local model unavailable), a **Pre-Send Confirmation Notice** informs the user before any note text leaves the device.
 
@@ -56,7 +56,7 @@ Modern researchers, clinicians, attorneys, and engineers capture sensitive thoug
                                        v
                     +------------------------------------+
                     | Storage (Local Only OR Firestore)  |
-                    |   - Local only: 0 network egress   |
+                    |   - Local only: No note egress     |
                     |   - Cloud: Per-user rules          |
                     +------------------------------------+
 ```
@@ -69,7 +69,7 @@ Modern researchers, clinicians, attorneys, and engineers capture sensitive thoug
 | :--- | :--- | :--- | :--- |
 | **Inference Location** | Client Silicon (Gemini Nano) | Client Silicon (Gemini Nano) | Nano First, Cloud Fallback |
 | **Storage Location** | Browser Local Storage Only | Cloud Firestore + Offline Cache | Cloud Firestore + Offline Cache |
-| **Network Egress** | **0 KB (Verified Zero Egress)** | Note Sync Only | Note Sync + Cloud AI on Notice |
+| **Network Egress (Note Data)** | **No note content egress** | Note Sync to Firestore | Note Sync + Cloud AI on Notice |
 | **Offline Inference** | Available if Nano loaded | Available if Nano loaded | Local only while offline |
 | **Pre-Send Notice** | N/A (Cloud Blocked) | N/A (Cloud Blocked) | Required before cloud call |
 | **Latency Tracking** | Measured via `performance.now()` | Measured via `performance.now()` | Measured via `performance.now()` |
@@ -78,7 +78,7 @@ Modern researchers, clinicians, attorneys, and engineers capture sensitive thoug
 
 ## 🎯 Verified Use Cases
 
-- **Confidential Notes (Local-Only Mode):** In verified Local-only mode, patient vitals, diagnosis memos, and confidential M&A deal notes run strictly on client silicon with zero network packets emitted.
+- **Confidential Notes (Local-Only Mode):** In Local-only mode, patient vitals, diagnosis memos, and confidential M&A deal notes run strictly on client silicon with no note content leaving the browser sandbox.
 - **Offline Field Operations:** Note capture, editing, and on-device summarization work with zero internet connectivity.
 - **Deep Multi-Note Synthesis:** Cross-document reasoning across multiple selected research papers escalates transparently to Google Cloud Gemini with pre-send notice.
 
@@ -101,7 +101,7 @@ Modern researchers, clinicians, attorneys, and engineers capture sensitive thoug
 
 ### 1. Prerequisites
 - Node.js 18+ (tested on Node 20 / 22)
-- Google Chrome with Built-in AI enabled (`chrome://flags/#prompt-api-for-gemini-nano`)
+- Google Chrome Desktop 139+ with Prompt API enabled (`chrome://flags/#prompt-api-for-gemini-nano-multimodal-input`)
 - A Firebase project with Firebase AI Logic and Firestore enabled
 
 ### 2. Installation

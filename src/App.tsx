@@ -112,7 +112,7 @@ export function App() {
         />
 
         {/* 3-Pane Research Studio (Workspace) */}
-        <div id="workbench" className="w-full">
+        <div id="workbench" className="w-full scroll-mt-28">
           <Workspace
             user={user}
             onGoogleSignIn={handleGoogleSignIn}

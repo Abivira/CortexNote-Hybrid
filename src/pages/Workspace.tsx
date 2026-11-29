@@ -112,6 +112,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
     details: 'Detecting Chrome Built-in AI...',
   });
   const [isProcessing, setIsProcessing] = useState(false);
+  const [engineStatus, setEngineStatus] = useState<string | null>(null);
   const [streamingDelta, setStreamingDelta] = useState('');
   const [telemetry, setTelemetry] = useState<ExecutionMetadata | null>(null);
   const [saveResult, setSaveResult] = useState<SaveResult>({
@@ -239,6 +240,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
       isLocalOnlyFallback: user.isLocalOnlyFallback,
       authError: user.authError,
     });
+    setNotes((prev) => [newNote, ...prev]);
     setSaveResult(res);
     setActiveNoteId(newNote.id);
     setMobileTab('editor');
@@ -246,6 +248,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
 
   const handleDeleteNote = async (noteId: string) => {
     await deleteNote(user.uid, noteId, { privacyMode });
+    setNotes((prev) => prev.filter((n) => n.id !== noteId));
     if (activeNoteId === noteId) {
       const remaining = notes.filter((n) => n.id !== noteId);
       setActiveNoteId(remaining.length > 0 ? remaining[0].id : null);
@@ -358,17 +361,23 @@ export const Workspace: React.FC<WorkspaceProps> = ({
     setPendingCloudNotice(null);
 
     if (notice.type === 'single' && notice.action) {
-      handleExecuteAction(notice.action);
+      handleExecuteAction(notice.action, true);
     } else if (notice.type === 'multi') {
-      handleMultiNoteSynthesis();
+      handleMultiNoteSynthesis(true);
     }
   };
 
   // Run AI Action and persist result
-  const handleExecuteAction = async (action: 'summary' | 'actions' | 'tags' | 'synthesis') => {
+  const handleExecuteAction = async (
+    action: 'summary' | 'actions' | 'tags' | 'synthesis',
+    cloudApprovedParam = false
+  ) => {
     if (!activeNote || !activeNote.content.trim() || isProcessing) return;
 
+    const isCloudApproved = sessionCloudApproved || cloudApprovedParam;
+
     setIsProcessing(true);
+    setEngineStatus('Preparing AI model...');
     setStreamingDelta('');
     setTelemetry(null);
     setActionError(null);
@@ -377,12 +386,21 @@ export const Workspace: React.FC<WorkspaceProps> = ({
       setStreamingDelta(full);
     };
 
+    const actionCallbacks = {
+      onToken,
+      onStatusChange: (status: string) => setEngineStatus(status),
+      onDownloadProgress: (progress: number) => {
+        setEngineStatus(`Downloading on-device model weights (${Math.round(progress * 100)}%)...`);
+      },
+    };
+
     try {
       if (action === 'summary') {
         setActiveTab('summary');
         const res = await summarizeNote(activeNote.content, {
           privacyMode,
-          callbacks: { onToken },
+          cloudApproved: isCloudApproved,
+          callbacks: actionCallbacks,
         });
         setTelemetry(res.metadata);
         if (res.metadata.executionSource === 'on-device') onIncrementOnDevice();
@@ -395,7 +413,8 @@ export const Workspace: React.FC<WorkspaceProps> = ({
         setActiveTab('actions');
         const res = await extractActionItems(activeNote.content, {
           privacyMode,
-          callbacks: { onToken },
+          cloudApproved: isCloudApproved,
+          callbacks: actionCallbacks,
         });
         setTelemetry(res.metadata);
         if (res.metadata.executionSource === 'on-device') onIncrementOnDevice();
@@ -427,7 +446,8 @@ export const Workspace: React.FC<WorkspaceProps> = ({
       } else if (action === 'tags') {
         const res = await generateTags(activeNote.content, {
           privacyMode,
-          callbacks: { onToken },
+          cloudApproved: isCloudApproved,
+          callbacks: actionCallbacks,
         });
         setTelemetry(res.metadata);
         if (res.metadata.executionSource === 'on-device') onIncrementOnDevice();
@@ -441,7 +461,8 @@ export const Workspace: React.FC<WorkspaceProps> = ({
         setActiveTab('synthesis');
         const res = await deepSynthesize(activeNote.content, {
           privacyMode,
-          callbacks: { onToken },
+          cloudApproved: isCloudApproved,
+          callbacks: actionCallbacks,
         });
         setTelemetry(res.metadata);
         if (res.metadata.executionSource === 'on-device') onIncrementOnDevice();
@@ -456,12 +477,13 @@ export const Workspace: React.FC<WorkspaceProps> = ({
       setActionError(err instanceof Error ? err.message : String(err));
     } finally {
       setIsProcessing(false);
+      setEngineStatus(null);
       setStreamingDelta('');
     }
   };
 
   // Multi-Note Cloud Synthesis
-  const handleMultiNoteSynthesis = async () => {
+  const handleMultiNoteSynthesis = async (_cloudApprovedParam = false) => {
     if (selectedNoteIds.length < 2 || isMultiSynthesizing) return;
     setIsMultiSynthesizing(true);
     setMultiSynthesisOutput('');
@@ -971,7 +993,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
         </main>
 
         {/* PANE 3: AI INSIGHTS & SUMMARY PANEL (Right, 4 Cols) */}
-        <section className={`${mobileTab === 'insights' ? 'flex' : 'hidden'} md:flex md:col-span-4 bg-black/40 backdrop-blur-md p-4 sm:p-5 flex-col gap-3.5 overflow-y-auto`}>
+        <section className={`${mobileTab === 'insights' ? 'flex' : 'hidden'} md:flex md:col-span-4 min-w-0 bg-black/40 backdrop-blur-md p-4 sm:p-5 flex-col gap-3.5 overflow-y-auto overflow-x-hidden`}>
           
           {/* Action Trigger Matrix */}
           <div className="grid grid-cols-3 gap-2">
@@ -1078,32 +1100,36 @@ export const Workspace: React.FC<WorkspaceProps> = ({
           </div>
 
           {/* Tab Content Area */}
-          <div className="flex-1 overflow-y-auto min-h-[280px] text-xs">
+          <div className="flex-1 overflow-y-auto overflow-x-hidden min-h-[280px] min-w-0 text-xs">
             
             {/* Loading / Streaming State */}
             {isProcessing && streamingDelta ? (
-              <div className="markdown-prose p-1">
+              <div className="markdown-prose p-1 break-words max-w-full overflow-x-hidden">
                 <div dangerouslySetInnerHTML={{ __html: renderSanitizedMarkdown(streamingDelta) }} />
                 <span className="inline-block w-1.5 h-3.5 bg-[#8C45FF] ml-1 animate-pulse" />
               </div>
             ) : isProcessing ? (
               <div className="h-full flex flex-col items-center justify-center gap-2 py-16 text-white/50">
                 <div className="w-6 h-6 border-2 border-[#8C45FF] border-t-transparent rounded-full animate-spin" />
-                <span className="text-xs font-mono">Processing inference...</span>
+                <span className="text-xs font-mono">{engineStatus || 'Processing inference...'}</span>
               </div>
             ) : activeTab === 'summary' ? (
               /* Safe Markdown Rendered Summary */
               currentSummaryText ? (
                 <div className="flex flex-col gap-3">
                   <div 
-                    className="markdown-prose p-1"
+                    className="markdown-prose p-1 break-words max-w-full overflow-x-hidden"
                     dangerouslySetInnerHTML={{ __html: renderSanitizedMarkdown(currentSummaryText) }}
                   />
                   
                   {/* Summary Control Bar: Copy, Regenerate, Provenance */}
                   <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs text-white/50">
                     <span className="text-[11px] font-mono">
-                      {activeNote?.lastExecutionSource === 'on-device' ? '⚡ Local Nano' : '☁️ Cloud Gemini'}
+                      {activeNote?.lastExecutionSource === 'on-device' 
+                        ? '⚡ Local Nano' 
+                        : activeNote?.lastExecutionSource === 'cloud' 
+                          ? '☁️ Cloud Gemini' 
+                          : 'Sample output (pre-seeded)'}
                     </span>
                     <div className="flex items-center gap-2">
                       <button

@@ -15,6 +15,7 @@ import {
 export interface ActionOptions {
   privacyMode?: PrivacyMode;
   routingOverride?: PrivacyMode | RoutingOverride;
+  cloudApproved?: boolean;
   callbacks?: StreamCallbacks;
 }
 
@@ -37,6 +38,7 @@ export async function summarizeNote(
     systemInstruction,
     taskType: 'summary',
     routingOverride: options?.privacyMode ?? options?.routingOverride,
+    cloudApproved: options?.cloudApproved,
     callbacks: options?.callbacks,
   });
 }
@@ -60,6 +62,7 @@ export async function extractActionItems(
     systemInstruction,
     taskType: 'actions',
     routingOverride: options?.privacyMode ?? options?.routingOverride,
+    cloudApproved: options?.cloudApproved,
     callbacks: options?.callbacks,
   });
 }
@@ -83,6 +86,7 @@ export async function generateTags(
     systemInstruction,
     taskType: 'tags',
     routingOverride: options?.privacyMode ?? options?.routingOverride,
+    cloudApproved: options?.cloudApproved,
     callbacks: options?.callbacks,
   });
 
@@ -118,6 +122,7 @@ export async function deepSynthesize(
     systemInstruction,
     taskType: 'synthesis',
     routingOverride: options?.privacyMode ?? options?.routingOverride,
+    cloudApproved: options?.cloudApproved,
     callbacks: options?.callbacks,
   });
 }

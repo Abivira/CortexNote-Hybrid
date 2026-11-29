@@ -55,12 +55,11 @@ export const DEMO_NOTES: Omit<Note, 'id' | 'createdAt' | 'updatedAt'>[] = [
 • Next milestone: Register App Check debug tokens for team verification before Friday.
 • Action: Elena to test offline PWA caching and measure battery impact on laptops.`,
     tags: ['#Standup', '#Firebase', '#Nano4'],
-    lastExecutionSource: 'on-device',
     actionItems: [
       { id: 'act-1', text: 'Register App Check debug tokens for team verification before Friday.', priority: 'HIGH', completed: true },
       { id: 'act-2', text: 'Elena to test offline PWA caching and measure battery impact.', priority: 'MED', completed: false }
     ],
-    summary: '• 78% of micro-interactions route on-device with Gemini Nano 4.\n• Eliminates cloud token costs for daily short drafts.\n• App Check tokens active for security attestation.'
+    summary: '[Sample output (pre-seeded)]\n• 78% of team notes identified as short drafts suitable for local execution.\n• Routes quick summaries to on-device Gemini Nano when ready.\n• Outlines offline caching and battery impact testing.'
   },
   {
     title: 'Private Clinical Triage Memo (HIPAA Restricted)',
@@ -75,12 +74,11 @@ Plan:
 3. Schedule 4-week neurological follow-up if symptoms persist.
 Privacy Constraint: This record contains protected health information (PHI). Under no circumstance should raw clinical text be forwarded to third-party public cloud endpoints. Execution must remain strictly on-device.`,
     tags: ['#Clinical', '#Privacy', '#Healthcare', '#HIPAA'],
-    lastExecutionSource: 'on-device',
     actionItems: [
       { id: 'act-3', text: 'Prescribe Sumatriptan 50mg at onset of aura.', priority: 'HIGH', completed: false },
       { id: 'act-4', text: 'Schedule 4-week neurological follow-up if symptoms persist.', priority: 'MED', completed: false }
     ],
-    summary: '• Clinical triage for migraine with aura; PHI restricted to local device.\n• Prescribed Sumatriptan and hydration tracking.\n• 4-week follow-up planned.'
+    summary: '[Sample output (pre-seeded)]\n• Clinical triage memo for migraine with aura.\n• PHI restricted to local device in Local-only mode.\n• Prescribed Sumatriptan and 4-week neurological follow-up.'
   },
   {
     title: 'Research Analysis: Edge SLMs vs Cloud Foundation Architectures',
@@ -103,9 +101,8 @@ Empirical tests reveal a 72% overall reduction in cloud API fees when filtering 
 5. Strategic Next Steps
 Deploy adaptive client-side caching for local embeddings, configure Firebase Remote Config dynamic limits for low-RAM mobile targets, and scale Firestore offline synchronization to ensure real-time state durability.`,
     tags: ['#Architecture', '#CloudGemini', '#Research', '#Benchmarks'],
-    lastExecutionSource: 'cloud',
-    summary: '• Split-brain architecture: Gemini Nano on-device for drafts + Cloud Gemini for synthesis.\n• 72% reduction in cloud API costs across daily micro-tasks.\n• App Check verifies client requests at edge.',
-    deepSynthesis: `#### Executive Synthesis [Google Cloud Gemini]\n1. Strategic Architecture: Edge-local execution eliminates cloud compute overhead on 80% of daily transactions.\n2. Security Boundary: Firebase App Check prevents credential scraping and limits cloud access to attested clients.\n3. Latency Profile: DirectML acceleration executes locally on client hardware without network round-trip overhead.`
+    summary: '[Sample output (pre-seeded)]\n• Tiered hybrid paradigm: Gemini Nano for micro-tasks and Cloud Gemini for synthesis.\n• Evaluates latency profiles, client caching, and token economics.\n• Outlines architectural trade-offs between edge and cloud LLMs.',
+    deepSynthesis: `#### [Sample output (pre-seeded)] Executive Synthesis\n1. Strategic Architecture: Edge-local execution handles daily conversational drafts without cloud round-trip delay.\n2. Security Boundary: Requests escalate to Google Cloud Gemini only with user notice and client attestation.\n3. Latency Profile: DirectML acceleration enables responsive local note analysis.`
   }
 ];
 

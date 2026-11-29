@@ -87,7 +87,7 @@ export const HybridWorkbench: React.FC = () => {
 
   const handleRunAction = async (
     actionName: string, 
-    actionFn: (text: string, opts: { routingOverride: RoutingOverride; callbacks: { onToken: (t: string, f: string) => void } }) => Promise<{ text: string; metadata: ExecutionMetadata }>
+    actionFn: (text: string, opts: { routingOverride: RoutingOverride; cloudApproved?: boolean; callbacks: { onToken: (t: string, f: string) => void } }) => Promise<{ text: string; metadata: ExecutionMetadata }>
   ) => {
     if (!noteText.trim() || isProcessing) return;
 
@@ -100,6 +100,7 @@ export const HybridWorkbench: React.FC = () => {
     try {
       const result = await actionFn(noteText, {
         routingOverride: overrideMode,
+        cloudApproved: true,
         callbacks: {
           onToken: (_token, full) => {
             setOutputText(full);

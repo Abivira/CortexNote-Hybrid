@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowDown, Sparkles, ShieldCheck, Zap, Lock, Layers } from 'lucide-react';
+import { isAppCheckConfigured } from '../lib/firebase';
 
 interface HeroSectionProps {
   onExploreWorkbench: () => void;
@@ -71,7 +72,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
         <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.03] border border-white/10">
           <Lock className="w-3.5 h-3.5 text-purple-400" />
-          <span>App Check Protected</span>
+          <span>{isAppCheckConfigured ? 'App Check: Configured' : 'App Check: Standby'}</span>
         </div>
 
         <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.03] border border-white/10">

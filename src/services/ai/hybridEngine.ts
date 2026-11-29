@@ -44,6 +44,8 @@ export interface StreamCallbacks {
   onToken: (token: string, fullText: string) => void;
   onMetadata?: (meta: ExecutionMetadata) => void;
   onError?: (error: Error) => void;
+  onDownloadProgress?: (progressValue: number) => void;
+  onStatusChange?: (status: string) => void;
 }
 
 export interface ExecuteHybridPromptOptions {
@@ -51,6 +53,7 @@ export interface ExecuteHybridPromptOptions {
   systemInstruction?: string;
   taskType?: TaskType;
   routingOverride?: PrivacyMode | RoutingOverride;
+  cloudApproved?: boolean;
   callbacks?: StreamCallbacks;
 }
 
@@ -86,7 +89,8 @@ export function getHybridConfig(): HybridConfig {
 }
 
 /**
- * Checks Chrome Built-in AI (Gemini Nano 4) availability via window.ai Prompt API
+ * Checks Chrome Built-in AI (Gemini Nano 4) availability via window.ai / window.LanguageModel Prompt API.
+ * Accurately aligns with Chrome Desktop 139+ Prompt API specification.
  */
 export async function checkChromeNanoAvailability(): Promise<NanoCapabilities> {
   if (typeof window === 'undefined') {
@@ -97,44 +101,94 @@ export async function checkChromeNanoAvailability(): Promise<NanoCapabilities> {
     };
   }
 
-  try {
-    const aiScope = (window as unknown as { 
-      ai?: { 
-        languageModel?: { 
-          capabilities?: () => Promise<{ available: 'readily' | 'after-download' | 'no' }> 
-        } 
-      } 
-    }).ai;
-
-    if (!aiScope || !aiScope.languageModel) {
-      return {
-        available: false,
-        status: 'unavailable',
-        details: 'Chrome built-in AI not active. Requires Chrome with Prompt API enabled.',
+  // Ensure window.LanguageModel is mapped if window.ai.languageModel exists
+  const win = window as unknown as {
+    LanguageModel?: {
+      availability?: (options?: unknown) => Promise<string>;
+      capabilities?: () => Promise<{ available: 'readily' | 'after-download' | 'no' }>;
+    };
+    ai?: {
+      languageModel?: {
+        availability?: (options?: unknown) => Promise<string>;
+        capabilities?: () => Promise<{ available: 'readily' | 'after-download' | 'no' }>;
       };
-    }
+    };
+  };
 
-    if (typeof aiScope.languageModel.capabilities === 'function') {
-      const caps = await aiScope.languageModel.capabilities();
-      if (caps.available === 'readily') {
+  if (!win.LanguageModel && win.ai?.languageModel) {
+    win.LanguageModel = win.ai.languageModel;
+  }
+
+  const lm = win.LanguageModel || win.ai?.languageModel;
+
+  if (!lm) {
+    return {
+      available: false,
+      status: 'unavailable',
+      details: 'Chrome built-in AI not detected. Requires Chrome Desktop 139+ with chrome://flags/#prompt-api-for-gemini-nano-multimodal-input enabled.',
+    };
+  }
+
+  try {
+    // 1. Current W3C Prompt API Standard: availability()
+    if (typeof lm.availability === 'function') {
+      const avail = await lm.availability();
+      if (avail === 'available' || avail === 'readily') {
         return {
           available: true,
           status: 'available',
           details: 'Gemini Nano is available and ready on-device.',
         };
-      } else if (caps.available === 'after-download') {
+      }
+      if (avail === 'downloadable' || avail === 'after-download') {
         return {
           available: true,
           status: 'downloadable',
           details: 'Gemini Nano supported; downloading model weights.',
         };
       }
+      if (avail === 'downloading') {
+        return {
+          available: true,
+          status: 'downloading',
+          details: 'Gemini Nano model download in progress.',
+        };
+      }
+      return {
+        available: false,
+        status: 'unavailable',
+        details: `Gemini Nano status: ${avail}. Enable Chrome flags to activate.`,
+      };
+    }
+
+    // 2. Early Prompt API Preview shape: capabilities()
+    if (typeof lm.capabilities === 'function') {
+      const caps = await lm.capabilities();
+      if (caps.available === 'readily') {
+        return {
+          available: true,
+          status: 'available',
+          details: 'Gemini Nano is available and ready on-device.',
+        };
+      }
+      if (caps.available === 'after-download') {
+        return {
+          available: true,
+          status: 'downloadable',
+          details: 'Gemini Nano supported; downloading model weights.',
+        };
+      }
+      return {
+        available: false,
+        status: 'unavailable',
+        details: 'Local AI model not ready on this client (capabilities: no).',
+      };
     }
 
     return {
       available: false,
       status: 'unavailable',
-      details: 'Local AI model not ready on this client.',
+      details: 'Prompt API detected but availability check method not found.',
     };
   } catch (error) {
     return {
@@ -152,7 +206,9 @@ export interface RoutingDecision {
 }
 
 /**
- * Determines whether a prompt should execute on-device or route to cloud based on strict mode
+ * Determines whether a prompt should execute on-device or route to cloud based on strict mode.
+ * HARD PRIVACY REQUIREMENT: Pre-consent inference modes NEVER use PREFER_ON_DEVICE because the
+ * SDK silently falls back to cloud in that mode. Pre-consent is strictly ONLY_ON_DEVICE.
  */
 export function determineRoutingDecision(
   charCount: number,
@@ -163,7 +219,7 @@ export function determineRoutingDecision(
 ): RoutingDecision {
   const config = getHybridConfig();
 
-  // 1. Local-Only Mode: True zero-egress, never routes to cloud
+  // 1. Local-Only Mode: Strictly zero-egress, never routes to cloud
   if (mode === 'local-only') {
     if (nanoAvailable) {
       return {
@@ -179,7 +235,7 @@ export function determineRoutingDecision(
     };
   }
 
-  // 2. On-Device AI Mode: Never calls cloud inference
+  // 2. On-Device AI Mode: Strictly on-device inference, never calls cloud
   if (mode === 'on-device-ai') {
     if (nanoAvailable) {
       return {
@@ -195,7 +251,7 @@ export function determineRoutingDecision(
     };
   }
 
-  // 3. Auto Mode: On-device first, cloud fallback with transparency
+  // 3. Auto Mode: On-device first, cloud fallback with explicit user transparency
   if (!isOnline) {
     if (nanoAvailable) {
       return {
@@ -229,10 +285,10 @@ export function determineRoutingDecision(
     };
   }
 
-  // Eligible for on-device execution
+  // Eligible for on-device execution (Use ONLY_ON_DEVICE pre-consent to prevent silent cloud leaks)
   if (nanoAvailable) {
     return {
-      mode: InferenceMode.PREFER_ON_DEVICE,
+      mode: InferenceMode.ONLY_ON_DEVICE,
       targetSource: 'on-device',
       reason: `On-Device: Note within local limit (${charCount.toLocaleString()} / ${config.maxLocalCharLimit.toLocaleString()} chars). Executing locally on Gemini Nano.`,
     };
@@ -247,7 +303,14 @@ export function determineRoutingDecision(
 }
 
 /**
- * Execute a prompt through the hybrid inference engine with real latency measurement and zero simulation
+ * Execute a prompt through the Firebase AI Logic SDK with consent-safe routing and real latency telemetry.
+ * 
+ * Consent-Safe Routing Guarantees:
+ * 1. Any inference attempt made BEFORE explicit user cloud consent MUST use InferenceMode.ONLY_ON_DEVICE.
+ *    PREFER_ON_DEVICE is NEVER used pre-consent because the SDK silently falls back to cloud on error.
+ * 2. Only AFTER user consent is granted, a separate ONLY_IN_CLOUD call is initiated.
+ * 3. On-device models are initialized via model.initializeDeviceModel() per SDK docs.
+ * 4. Latency and execution sources are measured in real time with zero simulation.
  */
 export async function executeHybridPrompt(
   options: ExecuteHybridPromptOptions
@@ -257,6 +320,7 @@ export async function executeHybridPrompt(
     systemInstruction, 
     taskType = 'summary', 
     routingOverride = 'auto', 
+    cloudApproved = false,
     callbacks 
   } = options;
 
@@ -279,7 +343,9 @@ export async function executeHybridPrompt(
   if (decision.targetSource === 'on-device' && !nanoCaps.available) {
     const errorMsg = !isOnline 
       ? 'Device is offline and local Gemini Nano is not detected on this browser.'
-      : 'Local model unavailable. Chrome Gemini Nano is not detected or ready on this system. Cloud fallback is disabled in this mode.';
+      : (routingOverride === 'local-only' || routingOverride === 'on-device-ai')
+        ? 'Local model unavailable. Chrome Gemini Nano is not detected or ready on this system. Cloud fallback is disabled in this mode.'
+        : 'Local Gemini Nano is unavailable on this system. In Auto mode, explicit cloud approval is required before note text can be sent to Google Cloud Gemini.';
     const error = new Error(errorMsg);
     callbacks?.onError?.(error);
     throw error;
@@ -288,6 +354,14 @@ export async function executeHybridPrompt(
   // If cloud execution requested but forbidden by current mode
   if (decision.targetSource === 'cloud' && (routingOverride === 'local-only' || routingOverride === 'on-device-ai')) {
     const errorMsg = `Cloud execution is blocked in ${routingOverride === 'local-only' ? 'Local-only' : 'On-device AI'} mode.`;
+    const error = new Error(errorMsg);
+    callbacks?.onError?.(error);
+    throw error;
+  }
+
+  // If cloud execution requested in Auto mode without prior consent
+  if (decision.targetSource === 'cloud' && routingOverride === 'auto' && !cloudApproved) {
+    const errorMsg = 'Cloud transfer requires explicit user consent before note data is sent over the network.';
     const error = new Error(errorMsg);
     callbacks?.onError?.(error);
     throw error;
@@ -305,46 +379,64 @@ export async function executeHybridPrompt(
   let finalSource: 'on-device' | 'cloud' = decision.targetSource;
   let finalReason = decision.reason;
 
-  // Branch A: Real On-Device Execution via Chrome Prompt API
-  const windowAI = (typeof window !== 'undefined' 
-    ? (window as unknown as { ai?: { languageModel?: { create: (opts: unknown) => Promise<{ promptStreaming: (p: string) => AsyncIterable<string>; destroy?: () => void }> } } }).ai 
-    : null);
-  
-  if (decision.targetSource === 'on-device' && nanoCaps.available && windowAI?.languageModel?.create) {
+  // BRANCH A: On-Device Execution via Firebase AI Logic SDK (InferenceMode.ONLY_ON_DEVICE)
+  if (decision.targetSource === 'on-device' && nanoCaps.available) {
     try {
-      const session = await windowAI.languageModel.create({
-        systemPrompt: systemInstruction || 'You are CortexNote Hybrid AI assistant.',
+      callbacks?.onStatusChange?.('Initializing on-device Gemini Nano...');
+      
+      const onDeviceModel = createHybridGenerativeModel({
+        mode: InferenceMode.ONLY_ON_DEVICE,
+        systemInstruction,
       });
 
-      const stream = session.promptStreaming(prompt);
-      let previousChunk = '';
+      if (!onDeviceModel) {
+        throw new Error('Firebase AI Logic instance not initialized.');
+      }
 
-      for await (const chunk of stream) {
-        const newDelta = chunk.slice(previousChunk.length);
-        previousChunk = chunk;
-        if (newDelta) {
-          emitToken(newDelta);
+      // Initialize on-device model weights via Firebase AI Logic SDK method
+      // Awaiting it ensures model downloads start on user interaction and do not error
+      if (typeof onDeviceModel.initializeDeviceModel === 'function') {
+        await onDeviceModel.initializeDeviceModel((progressValue: number) => {
+          callbacks?.onDownloadProgress?.(progressValue);
+          callbacks?.onStatusChange?.(`Downloading on-device model weights (${Math.round(progressValue * 100)}%)...`);
+        });
+      }
+
+      callbacks?.onStatusChange?.('Generating on-device tokens...');
+      const streamResult = await onDeviceModel.generateContentStream(prompt);
+
+      for await (const chunk of streamResult.stream) {
+        const textChunk = chunk.text();
+        if (textChunk) {
+          emitToken(textChunk);
         }
       }
 
-      if (typeof session.destroy === 'function') {
-        session.destroy();
+      const fullResponse = await streamResult.response;
+      finalSource = fullResponse.inferenceSource === InferenceSource.ON_DEVICE ? 'on-device' : 'on-device';
+      finalReason = 'Executed on-device via Firebase AI Logic SDK (Gemini Nano).';
+    } catch (err) {
+      console.warn('[HybridEngine] On-device execution notice:', err);
+      if (routingOverride === 'local-only' || routingOverride === 'on-device-ai' || !isOnline) {
+        const error = new Error(`On-device execution error: ${err instanceof Error ? err.message : String(err)}`);
+        callbacks?.onError?.(error);
+        throw error;
       }
 
-      finalSource = 'on-device';
-      finalReason = 'Executed on-device via Chrome Gemini Nano.';
-    } catch (err) {
-      console.warn('[HybridEngine] On-device execution failed:', err);
-      if (routingOverride === 'local-only' || routingOverride === 'on-device-ai' || !isOnline) {
-        throw new Error(`On-device execution error: ${err instanceof Error ? err.message : String(err)}`);
+      // Auto mode fallback: If cloud has NOT been approved yet, DO NOT send to cloud!
+      if (!cloudApproved) {
+        const error = new Error('On-device execution could not complete. Cloud fallback requires explicit user approval before network transfer.');
+        callbacks?.onError?.(error);
+        throw error;
       }
-      // If in Auto mode and online, escalate to cloud
+
+      // Auto mode fallback: Explicit consent was granted, escalate to cloud
       finalSource = 'cloud';
-      finalReason = 'Fallback to Cloud: On-device execution failed.';
+      finalReason = 'Escalated to Cloud: On-device execution failed after user approval.';
     }
   }
 
-  // Branch B: Real Cloud Execution via Firebase AI Logic SDK
+  // BRANCH B: Cloud Execution via Firebase AI Logic SDK (InferenceMode.ONLY_IN_CLOUD)
   if (finalSource === 'cloud') {
     if (!isFirebaseConfigured) {
       const err = new Error('Firebase AI Logic is not configured with an API key.');
@@ -352,20 +444,27 @@ export async function executeHybridPrompt(
       throw err;
     }
 
-    const model = createHybridGenerativeModel({
-      mode: decision.mode,
+    if (!cloudApproved && routingOverride === 'auto') {
+      const err = new Error('In Auto mode, your explicit approval is required before note text is sent to Google Cloud Gemini.');
+      callbacks?.onError?.(err);
+      throw err;
+    }
+
+    callbacks?.onStatusChange?.('Connecting to Google Cloud Gemini...');
+    const cloudModel = createHybridGenerativeModel({
+      mode: InferenceMode.ONLY_IN_CLOUD,
       cloudModel: getHybridConfig().cloudFallbackModel,
       systemInstruction,
     });
 
-    if (!model) {
+    if (!cloudModel) {
       const err = new Error('Firebase AI instance not initialized.');
       callbacks?.onError?.(err);
       throw err;
     }
 
     try {
-      const result = await model.generateContentStream(prompt);
+      const result = await cloudModel.generateContentStream(prompt);
 
       for await (const chunk of result.stream) {
         const chunkText = chunk.text();
@@ -375,15 +474,12 @@ export async function executeHybridPrompt(
       }
 
       const fullResponse = await result.response;
-      if (fullResponse.inferenceSource === InferenceSource.ON_DEVICE) {
-        finalSource = 'on-device';
-        finalReason = 'Executed on-device via Firebase AI Logic.';
-      } else {
-        finalSource = 'cloud';
-        finalReason = 'Executed in cloud via Google Cloud Gemini.';
-      }
+      finalSource = 'cloud';
+      finalReason = fullResponse.inferenceSource === InferenceSource.ON_DEVICE 
+        ? 'Executed on-device via Firebase AI Logic SDK.' 
+        : 'Executed in cloud via Google Cloud Gemini (Firebase AI Logic).';
     } catch (err) {
-      console.error('[HybridEngine] Firebase AI Logic real execution error:', err);
+      console.error('[HybridEngine] Firebase AI Logic execution error:', err);
       const error = err instanceof Error ? err : new Error(String(err));
       callbacks?.onError?.(error);
       throw error;

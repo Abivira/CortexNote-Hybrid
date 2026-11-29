@@ -57,12 +57,6 @@ export const Navbar: React.FC<NavbarProps> = ({
             <span>Telemetry</span>
             <span className={`w-1.5 h-1.5 rounded-full ${isNanoReady ? 'bg-emerald-400' : 'bg-purple-400 animate-pulse'}`} />
           </button>
-          <a 
-            href="#bento" 
-            className="hover:text-white transition"
-          >
-            Capabilities
-          </a>
         </div>
 
         {/* Right Section: Auth Badge & CTA */}

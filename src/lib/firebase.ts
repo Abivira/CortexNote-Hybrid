@@ -89,6 +89,18 @@ if (typeof window !== 'undefined') {
   }
 }
 export const appCheck = appCheckInstance;
+export const isAppCheckConfigured = Boolean(
+  import.meta.env.VITE_FIREBASE_RECAPTCHA_SITE_KEY &&
+  import.meta.env.VITE_FIREBASE_RECAPTCHA_SITE_KEY.trim() !== ''
+);
+
+// Polyfill window.LanguageModel if window.ai.languageModel is available (Prompt API backwards compatibility)
+if (typeof window !== 'undefined') {
+  const win = window as unknown as { LanguageModel?: unknown; ai?: { languageModel?: unknown } };
+  if (!win.LanguageModel && win.ai?.languageModel) {
+    win.LanguageModel = win.ai.languageModel;
+  }
+}
 
 // 4. Initialize Firebase AI Logic (Unified Hybrid Inference SDK)
 let aiInstance: AI | null = null;
@@ -149,7 +161,17 @@ export function createHybridGenerativeModel(options?: {
   if (!ai) return null;
 
   return getGenerativeModel(ai, {
-    mode: options?.mode ?? InferenceMode.PREFER_ON_DEVICE,
+    mode: options?.mode ?? InferenceMode.ONLY_ON_DEVICE,
+    onDeviceParams: options?.systemInstruction ? {
+      createOptions: {
+        initialPrompts: [
+          {
+            role: 'system',
+            content: [{ type: 'text', value: options.systemInstruction }],
+          },
+        ],
+      },
+    } : undefined,
     inCloudParams: {
       model: options?.cloudModel ?? 'gemini-2.0-flash',
       systemInstruction: options?.systemInstruction,
