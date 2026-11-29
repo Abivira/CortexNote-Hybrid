@@ -64,7 +64,7 @@ export function getHybridConfig(): HybridConfig {
   let maxLocalCharLimit = 2000;
   let preferOnDevice = true;
   let enableCloudFallback = true;
-  let cloudFallbackModel = 'gemini-2.0-flash';
+  let cloudFallbackModel = 'gemini-2.5-flash';
 
   if (remoteConfig) {
     try {
