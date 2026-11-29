@@ -89,7 +89,7 @@ const appCheck = initializeAppCheck(app, {
   provider: new ReCaptchaV3Provider(RECAPTCHA_KEY),
   isTokenAutoRefreshEnabled: true
 });
-const model = getGenerativeModel(ai, { model: 'gemini-3.8-flash' });
+const model = getGenerativeModel(ai, { model: 'gemini-3.5-flash-lite' });
 const result = await model.generateContentStream(prompt);`,
     },
     {

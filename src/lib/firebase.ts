@@ -138,7 +138,7 @@ if (typeof window !== 'undefined') {
       maxLocalCharLimit: 2000,
       preferOnDevice: true,
       enableCloudFallback: true,
-      cloudFallbackModel: 'gemini-3.8-flash',
+      cloudFallbackModel: 'gemini-3.5-flash-lite',
     };
 
     // Attempt background fetch & activation
@@ -172,7 +172,7 @@ export function createHybridGenerativeModel(options?: {
       },
     } : undefined,
     inCloudParams: {
-      model: options?.cloudModel ?? 'gemini-3.8-flash',
+      model: options?.cloudModel ?? 'gemini-3.5-flash-lite',
       systemInstruction: options?.systemInstruction,
     },
   });

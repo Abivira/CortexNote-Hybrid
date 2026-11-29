@@ -64,7 +64,7 @@ export function getHybridConfig(): HybridConfig {
   let maxLocalCharLimit = 2000;
   let preferOnDevice = true;
   let enableCloudFallback = true;
-  let cloudFallbackModel = 'gemini-3.8-flash';
+  let cloudFallbackModel = 'gemini-3.5-flash-lite';
 
   if (remoteConfig) {
     try {
@@ -451,9 +451,10 @@ export async function executeHybridPrompt(
     }
 
     callbacks?.onStatusChange?.('Connecting to Google Cloud Gemini...');
+    const cloudModelToUse = getHybridConfig().cloudFallbackModel;
     const cloudModel = createHybridGenerativeModel({
       mode: InferenceMode.ONLY_IN_CLOUD,
-      cloudModel: getHybridConfig().cloudFallbackModel,
+      cloudModel: cloudModelToUse,
       systemInstruction,
     });
 
@@ -477,12 +478,43 @@ export async function executeHybridPrompt(
       finalSource = 'cloud';
       finalReason = fullResponse.inferenceSource === InferenceSource.ON_DEVICE 
         ? 'Executed on-device via Firebase AI Logic SDK.' 
-        : 'Executed in cloud via Google Cloud Gemini (Firebase AI Logic).';
+        : `Executed in cloud via Google Cloud Gemini (${cloudModelToUse}).`;
     } catch (err) {
-      console.error('[HybridEngine] Firebase AI Logic execution error:', err);
-      const error = err instanceof Error ? err : new Error(String(err));
-      callbacks?.onError?.(error);
-      throw error;
+      // If primary cloud model fails (e.g. temporary capacity spike), try default resilient gemini-3.5-flash-lite
+      if (cloudModelToUse !== 'gemini-3.5-flash-lite') {
+        try {
+          callbacks?.onStatusChange?.('Re-routing to resilient Gemini 3.5 Flash Lite...');
+          const fallbackModel = createHybridGenerativeModel({
+            mode: InferenceMode.ONLY_IN_CLOUD,
+            cloudModel: 'gemini-3.5-flash-lite',
+            systemInstruction,
+          });
+          if (fallbackModel) {
+            const fallbackResult = await fallbackModel.generateContentStream(prompt);
+            for await (const chunk of fallbackResult.stream) {
+              const chunkText = chunk.text();
+              if (chunkText) {
+                emitToken(chunkText);
+              }
+            }
+            const fullResponse = await fallbackResult.response;
+            finalSource = 'cloud';
+            finalReason = fullResponse.inferenceSource === InferenceSource.ON_DEVICE 
+              ? 'Executed on-device via Firebase AI Logic SDK.' 
+              : 'Executed in cloud via Google Cloud Gemini (gemini-3.5-flash-lite).';
+          }
+        } catch (retryErr) {
+          console.error('[HybridEngine] Fallback cloud model error:', retryErr);
+          const error = retryErr instanceof Error ? retryErr : new Error(String(retryErr));
+          callbacks?.onError?.(error);
+          throw error;
+        }
+      } else {
+        console.error('[HybridEngine] Firebase AI Logic execution error:', err);
+        const error = err instanceof Error ? err : new Error(String(err));
+        callbacks?.onError?.(error);
+        throw error;
+      }
     }
   }
 
