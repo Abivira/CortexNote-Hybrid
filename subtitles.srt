@@ -1,0 +1,39 @@
+1
+00:00:00,500 --> 00:00:17,560
+CortexNote Hybrid — Offline-First & Cloud Knowledge Workspace
+Powered by Firebase AI Logic & On-Device SLMs
+
+2
+00:00:24,000 --> 00:00:37,150
+Excel-Style Draggable Column Dividers
+Click & Drag to Resize · Double-Click to Reset
+
+3
+00:00:39,000 --> 00:00:56,950
+Local-Only Mode: Zero Network Egress
+Cloud Sync & Inference Disabled for Confidential Notes
+
+4
+00:01:00,000 --> 00:01:15,380
+Hardware-Accelerated On-Device Summarization
+Chrome Gemini Nano Generates Structured Insights Locally
+
+5
+00:01:31,000 --> 00:01:44,630
+Instant Action Item Extraction via On-Device SLM
+Live Telemetry: TTFT 2.4s · Zero Remote Cloud Cost
+
+6
+00:02:02,000 --> 00:02:13,660
+3-Tier Privacy Switching (Local-Only · On-Device · Auto Hybrid)
+Dynamic Adaptation with Real-Time Cloud Sync
+
+7
+00:02:31,000 --> 00:02:49,340
+Enterprise Protection: Firebase App Check with reCAPTCHA Enterprise
+Live System Diagnostics & Architecture Verification Matrix
+
+8
+00:02:51,000 --> 00:03:02,520
+CortexNote Hybrid is 100% Open Source under Apache 2.0
+Live at cortexnote-hybrid.web.app · Thank you!
