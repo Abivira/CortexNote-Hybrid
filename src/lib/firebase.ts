@@ -1,5 +1,5 @@
 import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
-import { initializeAppCheck, ReCaptchaV3Provider, type AppCheck } from 'firebase/app-check';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider, type AppCheck } from 'firebase/app-check';
 import { 
   getAI, 
   getGenerativeModel, 
@@ -46,7 +46,7 @@ export const isFirebaseConfigured = Boolean(
 // 2. Initialize Firebase App
 export const app: FirebaseApp = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
-// 3. Configure App Check with strict environment guarding
+// 3. Configure App Check with strict environment guarding (reCAPTCHA Enterprise)
 let appCheckInstance: AppCheck | null = null;
 if (typeof window !== 'undefined') {
   const isLocalDev =
@@ -66,7 +66,7 @@ if (typeof window !== 'undefined') {
   if (siteKey && siteKey.trim() !== '') {
     try {
       appCheckInstance = initializeAppCheck(app, {
-        provider: new ReCaptchaV3Provider(siteKey.trim()),
+        provider: new ReCaptchaEnterpriseProvider(siteKey.trim()),
         isTokenAutoRefreshEnabled: true,
       });
     } catch (error) {
@@ -76,7 +76,7 @@ if (typeof window !== 'undefined') {
     // In local dev with debug token, initialize AppCheck with debug exchange provider
     try {
       appCheckInstance = initializeAppCheck(app, {
-        provider: new ReCaptchaV3Provider('localhost-dev-key'),
+        provider: new ReCaptchaEnterpriseProvider('localhost-dev-key'),
         isTokenAutoRefreshEnabled: true,
       });
     } catch (error) {
@@ -84,7 +84,6 @@ if (typeof window !== 'undefined') {
     }
   } else {
     // In production without a configured VITE_FIREBASE_RECAPTCHA_SITE_KEY, do not initialize App Check
-    // This prevents 403 Forbidden errors from unregistered debug tokens or invalid dummy keys
     console.info('[Firebase AppCheck] App Check is inactive (no VITE_FIREBASE_RECAPTCHA_SITE_KEY configured).');
   }
 }

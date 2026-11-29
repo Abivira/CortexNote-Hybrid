@@ -70,7 +70,7 @@ export const DiagnosticsDrawer: React.FC<DiagnosticsDrawerProps> = ({
               <span className="text-white/40">Status:</span>
               <span className="text-emerald-400 font-semibold">
                 {appCheck 
-                  ? 'Secured (reCAPTCHA v3)' 
+                  ? 'Secured (reCAPTCHA Enterprise)' 
                   : (import.meta.env.DEV ? 'Local Debug Token' : 'Standby / Unenforced')}
               </span>
             </div>
