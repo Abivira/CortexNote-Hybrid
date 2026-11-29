@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { 
   Plus, 
   Search, 
@@ -132,6 +132,75 @@ export const Workspace: React.FC<WorkspaceProps> = ({
   } | null>(null);
   const [rememberCloudChoice, setRememberCloudChoice] = useState(false);
   const [sessionCloudApproved, setSessionCloudApproved] = useState(false);
+
+  // Excel-like adjustable column widths (manual drag resizer)
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [libraryWidth, setLibraryWidth] = useState<number>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('cortexnote_pane_library_width');
+      if (saved) {
+        const num = parseInt(saved, 10);
+        if (!isNaN(num) && num >= 180 && num <= 460) return num;
+      }
+    }
+    return 280; // default width for library (px)
+  });
+
+  const [insightsWidth, setInsightsWidth] = useState<number>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('cortexnote_pane_insights_width');
+      if (saved) {
+        const num = parseInt(saved, 10);
+        if (!isNaN(num) && num >= 260 && num <= 560) return num;
+      }
+    }
+    return 360; // default width for AI insights (px)
+  });
+
+  const [isDraggingLeft, setIsDraggingLeft] = useState(false);
+  const [isDraggingRight, setIsDraggingRight] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(typeof window !== 'undefined' ? window.innerWidth >= 768 : true);
+
+  useEffect(() => {
+    const handleResize = () => setIsDesktop(window.innerWidth >= 768);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      if (isDraggingLeft && containerRef.current) {
+        const rect = containerRef.current.getBoundingClientRect();
+        const newWidth = Math.min(Math.max(e.clientX - rect.left, 180), 460);
+        setLibraryWidth(newWidth);
+        localStorage.setItem('cortexnote_pane_library_width', newWidth.toString());
+      } else if (isDraggingRight && containerRef.current) {
+        const rect = containerRef.current.getBoundingClientRect();
+        const newWidth = Math.min(Math.max(rect.right - e.clientX, 260), 560);
+        setInsightsWidth(newWidth);
+        localStorage.setItem('cortexnote_pane_insights_width', newWidth.toString());
+      }
+    };
+
+    const handleMouseUp = () => {
+      setIsDraggingLeft(false);
+      setIsDraggingRight(false);
+    };
+
+    if (isDraggingLeft || isDraggingRight) {
+      window.addEventListener('mousemove', handleMouseMove);
+      window.addEventListener('mouseup', handleMouseUp);
+      document.body.style.cursor = 'col-resize';
+      document.body.style.userSelect = 'none';
+    }
+
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    };
+  }, [isDraggingLeft, isDraggingRight]);
 
   // Probe local Chrome Gemini Nano availability on mount
   useEffect(() => {
@@ -751,11 +820,17 @@ export const Workspace: React.FC<WorkspaceProps> = ({
         </button>
       </div>
 
-      {/* 3. THREE-PANE BODY WORKSPACE (Glassmorphic Obsidian Panes) */}
-      <div className="relative z-10 flex-1 grid grid-cols-1 md:grid-cols-12 min-h-0 overflow-hidden">
+      {/* 3. THREE-PANE BODY WORKSPACE (Glassmorphic Obsidian Panes - Adjustable Widths) */}
+      <div 
+        ref={containerRef}
+        className="relative z-10 flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden"
+      >
         
-        {/* PANE 1: NOTE LIBRARY (Left, 3 Cols) */}
-        <aside className={`${mobileTab === 'library' ? 'flex' : 'hidden'} md:flex md:col-span-3 border-r border-white/10 bg-black/35 backdrop-blur-md p-3 sm:p-4 flex-col gap-3 overflow-y-auto`}>
+        {/* PANE 1: NOTE LIBRARY (Left Pane - Resizable) */}
+        <aside 
+          style={{ width: isDesktop ? `${libraryWidth}px` : undefined }}
+          className={`${mobileTab === 'library' ? 'flex w-full' : 'hidden'} md:flex shrink-0 border-r border-white/10 bg-black/35 backdrop-blur-md p-3 sm:p-4 flex-col gap-3 overflow-y-auto`}
+        >
           
           {/* Header & New Note */}
           <div className="flex items-center justify-between gap-2">
@@ -919,8 +994,30 @@ export const Workspace: React.FC<WorkspaceProps> = ({
 
         </aside>
 
-        {/* PANE 2: CENTER NOTE EDITOR (Middle, 5 Cols) */}
-        <main className={`${mobileTab === 'editor' ? 'flex' : 'hidden'} md:flex md:col-span-5 border-r border-white/10 bg-black/20 backdrop-blur-md p-4 sm:p-5 flex-col gap-3 overflow-y-auto`}>
+        {/* RESIZABLE DIVIDER 1 (Left / Center - Drag to adjust width) */}
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          onMouseDown={() => setIsDraggingLeft(true)}
+          onDoubleClick={() => {
+            setLibraryWidth(280);
+            localStorage.setItem('cortexnote_pane_library_width', '280');
+          }}
+          className="hidden md:flex w-2.5 -mx-1.5 z-20 cursor-col-resize items-center justify-center group transition-colors relative shrink-0 select-none"
+          title="Drag to resize column (Double-click to reset)"
+        >
+          <div className={`w-[1px] h-full ${isDraggingLeft ? 'bg-[#8C45FF] shadow-[0_0_8px_#8C45FF]' : 'bg-white/10 group-hover:bg-[#8C45FF]/70'} transition-colors`} />
+          <div className={`absolute w-3.5 h-8 rounded-full border border-white/20 bg-black/90 flex items-center justify-center opacity-0 group-hover:opacity-100 ${isDraggingLeft ? 'opacity-100 bg-[#8C45FF]/40 border-[#8C45FF]' : ''} transition-opacity pointer-events-none shadow-lg`}>
+            <div className="flex flex-col gap-0.5 items-center">
+              <div className="w-1 h-0.5 bg-white/70 rounded-full" />
+              <div className="w-1 h-0.5 bg-white/70 rounded-full" />
+              <div className="w-1 h-0.5 bg-white/70 rounded-full" />
+            </div>
+          </div>
+        </div>
+
+        {/* PANE 2: CENTER NOTE EDITOR (Middle Pane - Flexible) */}
+        <main className={`${mobileTab === 'editor' ? 'flex w-full' : 'hidden'} md:flex flex-1 min-w-[280px] border-r border-white/10 bg-black/20 backdrop-blur-md p-4 sm:p-5 flex-col gap-3 overflow-y-auto`}>
           {activeNote ? (
             <>
               {/* Note Title Input */}
@@ -992,8 +1089,33 @@ export const Workspace: React.FC<WorkspaceProps> = ({
           )}
         </main>
 
-        {/* PANE 3: AI INSIGHTS & SUMMARY PANEL (Right, 4 Cols) */}
-        <section className={`${mobileTab === 'insights' ? 'flex' : 'hidden'} md:flex md:col-span-4 min-w-0 bg-black/40 backdrop-blur-md p-4 sm:p-5 flex-col gap-3.5 overflow-y-auto overflow-x-hidden`}>
+        {/* RESIZABLE DIVIDER 2 (Center / Right - Drag to adjust width) */}
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          onMouseDown={() => setIsDraggingRight(true)}
+          onDoubleClick={() => {
+            setInsightsWidth(360);
+            localStorage.setItem('cortexnote_pane_insights_width', '360');
+          }}
+          className="hidden md:flex w-2.5 -mx-1.5 z-20 cursor-col-resize items-center justify-center group transition-colors relative shrink-0 select-none"
+          title="Drag to resize column (Double-click to reset)"
+        >
+          <div className={`w-[1px] h-full ${isDraggingRight ? 'bg-[#8C45FF] shadow-[0_0_8px_#8C45FF]' : 'bg-white/10 group-hover:bg-[#8C45FF]/70'} transition-colors`} />
+          <div className={`absolute w-3.5 h-8 rounded-full border border-white/20 bg-black/90 flex items-center justify-center opacity-0 group-hover:opacity-100 ${isDraggingRight ? 'opacity-100 bg-[#8C45FF]/40 border-[#8C45FF]' : ''} transition-opacity pointer-events-none shadow-lg`}>
+            <div className="flex flex-col gap-0.5 items-center">
+              <div className="w-1 h-0.5 bg-white/70 rounded-full" />
+              <div className="w-1 h-0.5 bg-white/70 rounded-full" />
+              <div className="w-1 h-0.5 bg-white/70 rounded-full" />
+            </div>
+          </div>
+        </div>
+
+        {/* PANE 3: AI INSIGHTS & SUMMARY PANEL (Right Pane - Resizable) */}
+        <section 
+          style={{ width: isDesktop ? `${insightsWidth}px` : undefined }}
+          className={`${mobileTab === 'insights' ? 'flex w-full' : 'hidden'} md:flex shrink-0 min-w-[260px] bg-black/40 backdrop-blur-md p-4 sm:p-5 flex-col gap-3.5 overflow-y-auto overflow-x-hidden`}
+        >
           
           {/* Action Trigger Matrix */}
           <div className="grid grid-cols-3 gap-2">
@@ -1030,16 +1152,28 @@ export const Workspace: React.FC<WorkspaceProps> = ({
 
           {/* Action Error Banner */}
           {actionError && (
-            <div className="p-3 rounded-xl bg-red-950/40 border border-red-500/30 text-red-200 text-xs flex items-start gap-2 min-w-0 max-w-full">
-              <ShieldAlert className="w-4 h-4 shrink-0 text-red-400 mt-0.5" />
-              <div className="flex-1 leading-snug break-all break-words min-w-0">{actionError}</div>
-              <button
-                type="button"
-                onClick={() => setActionError(null)}
-                className="text-white/40 hover:text-white shrink-0"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
+            <div className="p-3 rounded-xl bg-red-950/40 border border-red-500/30 text-red-200 text-xs flex flex-col gap-2 min-w-0 max-w-full">
+              <div className="flex items-start gap-2">
+                <ShieldAlert className="w-4 h-4 shrink-0 text-red-400 mt-0.5" />
+                <div className="flex-1 leading-snug break-all break-words min-w-0">{actionError}</div>
+                <button
+                  type="button"
+                  onClick={() => setActionError(null)}
+                  className="text-white/40 hover:text-white shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              {(actionError.includes('401') || actionError.includes('App Check') || actionError.includes('gemini-2.0')) && (
+                <button
+                  type="button"
+                  onClick={() => window.location.reload()}
+                  className="self-start text-[11px] font-semibold text-purple-300 hover:text-white px-2.5 py-1 rounded-lg bg-[#8C45FF]/20 border border-[#8C45FF]/40 cursor-pointer flex items-center gap-1.5 transition"
+                >
+                  <RotateCw className="w-3 h-3" />
+                  <span>Update to latest build (Hard Reload)</span>
+                </button>
+              )}
             </div>
           )}
 
